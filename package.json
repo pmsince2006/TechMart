@@ -1,0 +1,24 @@
+{
+  "name": "techmart-ecommerce",
+  "version": "1.0.0",
+  "description": "Amazon-style luxury minimalist e-commerce storefront with Node.js backend — Phase 1 Landing Page",
+  "main": "backend/server.js",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node backend/server.js",
+    "test": "node scratch/test_auth_api.js"
+  },
+  "keywords": [
+    "ecommerce",
+    "landing-page",
+    "vanilla-js",
+    "responsive-design",
+    "nodejs",
+    "minimalist-design"
+  ],
+  "author": "TechMart Senior Frontend Engineering",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3"
+  }
+}

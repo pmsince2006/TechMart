@@ -1,0 +1,16 @@
+[
+  {
+    "id": "usr_mvqb2pne_pzao1",
+    "name": "Priya Sharma",
+    "email": "priya.sharma@techmart.in",
+    "passwordHash": "$2b$10$VT7F728nToqz38V.jbewBuMDmPW/W.RTf3.3N.R092G37HOo764BK",
+    "createdAt": "2026-10-27T06:29:45.434Z"
+  },
+  {
+    "id": "usr_mvqbj8d2_1dd7g",
+    "name": "Sanjami Malhotra",
+    "email": "malhotrasanjami@gmail.com",
+    "passwordHash": "$2b$10$RtdyiPio3ZKpZjsvFboEuOV/bvTbtzR2ICIAP7CAcUhvQcZSUlWh6",
+    "createdAt": "2026-10-27T06:42:36.185Z"
+  }
+]
