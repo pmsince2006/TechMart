@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node backend/server.js",
-    "test": "node scratch/test_auth_api.js"
+    "test": "node test/runAllTests.js",
+    "test:auth": "node scratch/test_auth_api.js",
+    "lint": "eslint backend/ test/",
+    "lint:fix": "eslint backend/ test/ --fix",
+    "seed:admin": "node backend/utils/seedAdmin.js"
   },
   "keywords": [
     "ecommerce",
@@ -19,6 +23,14 @@
   "author": "TechMart Senior Frontend Engineering",
   "license": "ISC",
   "dependencies": {
-    "bcryptjs": "^3.0.3"
+    "bcryptjs": "^3.0.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "eslint": "^10.15.0"
   }
 }

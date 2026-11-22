@@ -1,6 +1,9 @@
 /**
  * Comprehensive Integration Test Suite for TechMart Auth & API
  * Runs server on port 3999 and exercises all academic syllabus endpoints
+ * 
+ * CRITICAL TEST SAFETY: Uses isolated test fixtures (test_users.json)
+ * so production backend/data/users.json is NEVER overwritten.
  */
 
 const http = require('http');
@@ -9,13 +12,28 @@ const path = require('path');
 
 // Set TEST PORT before requiring server logic
 process.env.PORT = '3999';
+process.env.TEST_MODE = 'true';
 
-// Reset users.json to initial clean state for tests
-const USERS_PATH = path.join(__dirname, '..', 'backend', 'data', 'users.json');
-fs.writeFileSync(USERS_PATH, '[]\n', 'utf8');
+// CRITICAL TEST SAFETY: Use isolated temporary test storage
+const TEST_USERS_PATH = path.join(__dirname, 'test_users_fixture.json');
+fs.writeFileSync(TEST_USERS_PATH, '[]\n', 'utf8');
+process.env.USERS_FILE = TEST_USERS_PATH;
+const USERS_PATH = TEST_USERS_PATH;
 
 // Require server
-require('../backend/server');
+const { server } = require('../backend/server');
+if (!server.listening) {
+  server.listen(3999, '0.0.0.0');
+}
+
+// Cleanup helper
+function cleanup() {
+  try {
+    if (fs.existsSync(TEST_USERS_PATH)) {
+      fs.unlinkSync(TEST_USERS_PATH);
+    }
+  } catch (_) {}
+}
 
 // Helper to make HTTP requests
 function request(options, bodyData = null) {
@@ -142,8 +160,8 @@ async function runTests() {
 
     // Verify registration issues valid session cookie
     const regSetCookie = validReg.headers['set-cookie'];
-    assert(regSetCookie && regSetCookie.some(c => c.includes('techmart_session')), 'Registration issues genuine techmart_session cookie');
-    const regCookieStr = regSetCookie.find(c => c.includes('techmart_session')).split(';')[0];
+    assert(regSetCookie && regSetCookie.some(c => c.includes('techmart_session') || c.includes('techmart_token')), 'Registration issues genuine auth cookie');
+    const regCookieStr = regSetCookie.find(c => c.includes('techmart_session') || c.includes('techmart_token')).split(';')[0];
 
     // Verify GET /api/auth/me works immediately after registration
     const meAfterReg = await request({
@@ -155,11 +173,11 @@ async function runTests() {
     });
     assert(meAfterReg.statusCode === 200 && meAfterReg.body.authenticated === true, 'GET /api/auth/me confirms authenticated session immediately after registration');
 
-    // Verify storage in backend/data/users.json
+    // Verify storage in isolated test database
     const rawUsersJson = fs.readFileSync(USERS_PATH, 'utf8');
     const storedUsers = JSON.parse(rawUsersJson);
     const storedUser = storedUsers.find(u => u.email === 'priya.sharma@techmart.in');
-    assert(storedUser && storedUser.passwordHash.startsWith('$2'), 'User record is safely persisted in users.json with bcrypt hash ($2)');
+    assert(storedUser && storedUser.passwordHash.startsWith('$2'), 'User record is safely persisted with bcrypt hash ($2)');
     assert(!storedUser.password, 'Raw password is NEVER stored in database');
 
     // 7. Duplicate Registration (409 Conflict)
@@ -194,8 +212,8 @@ async function runTests() {
 
     // Check Set-Cookie header
     const setCookie = validLogin.headers['set-cookie'];
-    assert(setCookie && setCookie.some(c => c.includes('techmart_session')), 'Login sets techmart_session cookie');
-    const sessionCookieStr = setCookie.find(c => c.includes('techmart_session')).split(';')[0];
+    assert(setCookie && setCookie.some(c => c.includes('techmart_session') || c.includes('techmart_token')), 'Login sets auth cookie');
+    const sessionCookieStr = setCookie.find(c => c.includes('techmart_session') || c.includes('techmart_token')).split(';')[0];
 
     // 10. Session inspection (GET /api/auth/me)
     const meWithoutCookie = await request({ host: 'localhost', port: 3999, path: '/api/auth/me', method: 'GET' });
@@ -219,7 +237,7 @@ async function runTests() {
       headers: { 'Cookie': sessionCookieStr }
     });
     assert(logoutRes.statusCode === 200 && logoutRes.body.success === true, 'POST /api/auth/logout returns 200 OK');
-    assert(logoutRes.headers['set-cookie'].some(c => c.includes('Max-Age=0')), 'Logout clears session cookie (Max-Age=0)');
+    assert(logoutRes.headers['set-cookie'].some(c => c.includes('1970') || c.includes('Max-Age=0')), 'Logout clears session cookie (Expires past / Max-Age=0)');
 
     const meAfterLogout = await request({
       host: 'localhost',
@@ -231,10 +249,12 @@ async function runTests() {
     assert(meAfterLogout.statusCode === 401, 'GET /api/auth/me returns 401 after session logout');
 
     console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---\n`);
+    cleanup();
     process.exit(failed > 0 ? 1 : 0);
 
   } catch (err) {
     console.error('Fatal test error:', err);
+    cleanup();
     process.exit(1);
   }
 }

@@ -1,0 +1,434 @@
+{
+  "info": {
+    "_postman_id": "techmart-academic-api-collection-2026",
+    "name": "TechMart (Sable) — Backend API Collection",
+    "description": "Comprehensive Postman Collection covering the complete TechMart e-commerce backend syllabus, including JWT Authentication, Role-Based Access Control (Customer vs Admin), Product REST CRUD, Multer File Upload, and Node.js Core Modules.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Core Demonstrations",
+      "item": [
+        {
+          "name": "GET Health Check (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "GET Stream Catalog (Node.js Streams Demonstration)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/demo/stream-products"
+          }
+        },
+        {
+          "name": "GET Buffer Inspections (Node.js Buffers Demonstration)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/demo/buffer-demo"
+          }
+        },
+        {
+          "name": "GET Crypto Random & Hashes (Node.js Crypto Demonstration)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/demo/crypto-demo"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication (JWT & Cookies)",
+      "item": [
+        {
+          "name": "POST Register Customer - Success (201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Rohan Varma\",\n  \"email\": \"rohan.varma@example.com\",\n  \"password\": \"SecurePass123!\",\n  \"confirmPassword\": \"SecurePass123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "POST Register - Validation Error (400 Bad Request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"R\",\n  \"email\": \"invalid-email\",\n  \"password\": \"short\",\n  \"confirmPassword\": \"mismatch\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "POST Register - Duplicate Conflict (409 Conflict)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Priya Sharma\",\n  \"email\": \"priya.sharma@techmart.in\",\n  \"password\": \"SecurePassword123!\",\n  \"confirmPassword\": \"SecurePassword123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "POST Login Admin - Success (200 OK)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('adminToken', res.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@techmart.in\",\n  \"password\": \"AdminSecurePassword123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "POST Login - Invalid Credentials (401 Unauthorized)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@techmart.in\",\n  \"password\": \"IncorrectPassword999\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "GET Auth Me - Authenticated (200 OK)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "GET Auth Me - Unauthenticated (401 Unauthorized)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "POST Logout (200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Product Catalog & REST CRUD",
+      "item": [
+        {
+          "name": "GET All Products (Public - 200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "GET Products - Filter by Category",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?category=Electronics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Electronics"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Products - Search & Price Filter",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?search=Pro&minPrice=5000&maxPrice=20000&sortBy=price-asc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [
+                { "key": "search", "value": "Pro" },
+                { "key": "minPrice", "value": "5000" },
+                { "key": "maxPrice", "value": "20000" },
+                { "key": "sortBy", "value": "price-asc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Products - Pagination Envelope",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/products?page=1&limit=3",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "products"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "3" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Single Product by ID (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/prod-1"
+          }
+        },
+        {
+          "name": "GET Product - Not Found (404 Not Found)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/products/prod-unknown-id"
+          }
+        },
+        {
+          "name": "POST Create Product (Admin Only - 201 Created)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Zenith Noise-Cancelling Earbuds\",\n  \"category\": \"Electronics\",\n  \"subcategory\": \"Audio\",\n  \"price\": 11999,\n  \"originalPrice\": 14999,\n  \"discount\": \"20% OFF\",\n  \"rating\": 4.9,\n  \"inStock\": true,\n  \"description\": \"True wireless ergonomic earbuds with adaptive spatial audio and IPX5 water resistance.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "POST Create Product (Customer - 403 Forbidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Unauthorized Product Creation\",\n  \"category\": \"Electronics\",\n  \"price\": 1999\n}"
+            },
+            "url": "{{baseUrl}}/api/products"
+          }
+        },
+        {
+          "name": "PUT Update Product (Admin Only - 200 OK)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acoustic Pro Wireless Headphones (Gen 2)\",\n  \"category\": \"Electronics\",\n  \"subcategory\": \"Audio\",\n  \"price\": 16999,\n  \"description\": \"Upgraded beryllium acoustic drivers with 50-hour battery life.\"\n}"
+            },
+            "url": "{{baseUrl}}/api/products/prod-1"
+          }
+        },
+        {
+          "name": "PATCH Partial Update Product (Admin Only - 200 OK)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 13999,\n  \"badge\": \"SEASONAL SALE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/products/prod-1"
+          }
+        },
+        {
+          "name": "DELETE Product (Admin Only - 200 OK)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/products/prod-1"
+          }
+        },
+        {
+          "name": "GET Categories (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/categories"
+          }
+        },
+        {
+          "name": "GET Clothing Catalog (200 OK)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clothing"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Multer File Upload",
+      "item": [
+        {
+          "name": "POST Upload Product Image (Admin - 200 OK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/products/prod-1/image"
+          }
+        },
+        {
+          "name": "POST Upload Product Image (Customer - 403 Forbidden)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{customerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/products/prod-1/image"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,205 +1,322 @@
-# TechMart — Modern Luxury E-Commerce Platform
+# TechMart — Modern Luxury E-Commerce Platform & Backend Engineering Implementation
 
-TechMart is an Amazon-style multi-category e-commerce storefront engineered with a minimalist aesthetic inspired by high-fashion editorial catalogs (reference: SABLE).
-
----
-
-## 🌟 Architecture Overview
-
-### 1. Landing Page (`index.html`)
-- **Top Promotional Announcement Bar**: Centered free-shipping notice with currency (₹ INR) and language selectors.
-- **Main Navigation**: Category links, centered editorial serif brand title, search input pill, wishlist counter, shopping bag counter, and account login destination.
-- **Hero Section**: Two-column layout with high-impact typography, dual call-to-actions, trust metrics, and featured studio product showcase.
-- **Featured Categories**: 6 departments with hover interactions. Clicking the **Fashion** category card or top navigation link takes you directly to the Clothing Catalogue.
-- **Featured Products**: Dynamic catalog rendered via reusable ES6 JavaScript functions with rating stars, price in ₹ INR, badges, wishlist toggle, quick-view modal, and add-to-cart.
-- **Restrained Promotional Banner**: Seasonal audio & workspace collection feature.
-- **Store Benefits**: 4 core guarantees (Secure Checkout, Easy 30-Day Returns, Reliable Delivery, 24/7 Support).
-- **Newsletter Section**: Minimalist subscription form with instant feedback.
-- **Footer**: Pitch-black multi-column footer with company links, payment method badges, and copyright/legal rows.
-
-### 2. Clothing Product Catalogue (`clothing.html` / `/clothing`)
-- **Breadcrumb Navigation**: `Home / Clothing` with working back navigation to `index.html`.
-- **Catalogue Heading**: Headline with subline and dynamic product count.
-- **Live Search**: Case-insensitive instant search with a clear-search `✕` control.
-- **Multi-Criteria Filter Engine**:
-  - **Department**: Men, Women, Unisex
-  - **Clothing Type**: T-shirts, Shirts, Jeans, Trousers, Dresses, Hoodies, Jackets
-  - **Price Range**: Under ₹500, ₹500–₹999, ₹1,000–₹1,999, ₹2,000 and above
-  - **Size**: XS, S, M, L, XL, XXL
-  - **Minimum Rating**: 3★ and above, 4★ and above
-- **Sorting Options**: Recommended, Price: Low to High, Price: High to Low, Name: A to Z, Rating: Highest First.
-- **Active Filter Chips**: Interactive chip tags displaying active filters with individual remove buttons and a "Clear All" action.
-- **Synchronized State**: Reads and updates shared shopping bag and wishlist in `localStorage`.
-- **Responsive Layout**: Full desktop sidebar with quick filters, collapsing gracefully on mobile/tablet into an accessible slide-over filter drawer.
-
-### 3. Authentication & User Management (`login.html` & `register.html`)
-- **Dedicated Login Page (`login.html`)**:
-  - Welcoming layout with "Welcome back" heading and editorial typography.
-  - Password visibility toggle with accessible ARIA attributes and dynamic eye icons.
-  - Dynamic inline alert banner for feedback (replaces invasive `alert()` popups).
-  - Smooth navigation links to `register.html` and `index.html`.
-  - Automatic success toast when arriving from registration (`?registered=true`).
-- **Dedicated Registration Page (`register.html`)**:
-  - Full Name, Email, Password, and Confirm Password fields.
-  - Client-side validation: empty fields, email regex, 8+ character password, password matching.
-  - Passwords hashed with `bcryptjs` (salt rounds: 10) on the server before persistence.
-  - Immediate feedback on duplicate emails (409 Conflict) and input validation errors (400 Bad Request).
-- **Session Management**:
-  - Secure `HttpOnly; SameSite=Lax` cookie tokens stored in an in-memory session registry.
-  - Session verification via `GET /api/auth/me`.
-  - Secure sign-out via `POST /api/auth/logout`.
+TechMart is an Amazon-style multi-category e-commerce storefront engineered with a minimalist aesthetic inspired by high-fashion editorial catalogs (reference: SABLE). The project combines a responsive vanilla JavaScript frontend with a production-grade, modular Node.js & Express.js backend demonstrating core web engineering concepts.
 
 ---
 
-## 🛠 Web Development Syllabus Alignment
+## 🌟 1. Project Architecture
 
-This project is structured specifically to learn and demonstrate core full-stack web concepts:
+The application adopts a **Layered Architecture (MVC/Service-Repository)** with clean separation of concerns:
 
-| Syllabus Area | How It Is Implemented | Source File |
-| :--- | :--- | :--- |
-| **HTTP Module** | Zero-framework server using built-in `http.createServer()`. Handles routing, status codes (200, 201, 400, 401, 404, 405, 500), CORS headers, and cookie handling. | [`backend/server.js`](file:///d:/Sable/backend/server.js) |
-| **Streams & Buffers** | Request bodies are gathered asynchronously using `req.on('data', chunk)` into an array of chunks, concatenated with `Buffer.concat()`, and decoded as UTF-8. Static assets are streamed via `fs.createReadStream().pipe(res)`. | [`backend/server.js`](file:///d:/Sable/backend/server.js) |
-| **File System (`fs`)** | Atomic asynchronous file operations (`fs.promises`). Persists accounts in `users.json` by writing to `.tmp` first, then atomically renaming to guard against partial writes. Protected by a serialized concurrency queue. | [`backend/routes/authRoutes.js`](file:///d:/Sable/backend/routes/authRoutes.js) |
-| **Events (`EventEmitter`)** | Custom event bus extending `EventEmitter`. Emits `userRegistered` and `userLoggedIn` events with audit logs that omit passwords and security tokens. | [`backend/events/authEvents.js`](file:///d:/Sable/backend/events/authEvents.js) |
-| **Password Security** | Industry-standard password hashing using `bcryptjs`. Plaintext passwords are never stored in `users.json` or logged. | [`backend/routes/authRoutes.js`](file:///d:/Sable/backend/routes/authRoutes.js) |
-| **Async JavaScript** | Pure ES6 `async`/`await`, Promises, `fetch()`, and `try/catch/finally` for non-blocking client-server communication. | [`frontend/js/auth.js`](file:///d:/Sable/frontend/js/auth.js) |
-| **DOM & UI Feedback** | Real-time DOM manipulation: live password toggling, accessible alert messages (`role="alert"`), disabled loading buttons with CSS spinners. | [`frontend/js/auth.js`](file:///d:/Sable/frontend/js/auth.js) |
+```text
+Sable/
+├── backend/
+│   ├── config/
+│   │   └── environment.js          # Centralized configuration, .env loader & path resolution
+│   ├── controllers/
+│   │   ├── authController.js       # Auth endpoint handlers (register, login, me, logout)
+│   │   └── productController.js    # Product CRUD, catalogue queries, and image upload
+│   ├── data/
+│   │   └── users.json              # Persistent user records with bcrypt hashes & roles
+│   ├── events/
+│   │   ├── authEvents.js           # Decoupled auth event emitter (audit logs)
+│   │   └── productEvents.js        # Decoupled product mutation event emitter
+│   ├── middleware/
+│   │   ├── authMiddleware.js       # JWT extraction & signature verification
+│   │   ├── errorMiddleware.js      # Centralized 404 & error-handling middleware
+│   │   ├── loggingMiddleware.js    # Request timing & lifecycle logger
+│   │   ├── roleMiddleware.js       # Role-Based Access Control (Customer vs Admin)
+│   │   ├── uploadMiddleware.js     # Multer file upload & MIME/size validation
+│   │   └── validationMiddleware.js # Input sanitization & server-side validation
+│   ├── routes/
+│   │   ├── authRoutes.js           # /api/auth routes
+│   │   ├── coreDemoRoutes.js       # Node.js Core Modules demonstration routes
+│   │   └── productRoutes.js        # /api/products, /api/categories, /api/clothing
+│   ├── services/
+│   │   ├── authService.js          # User storage, bcrypt hashing, JWT issuance & revocation
+│   │   ├── productService.js       # Product DAO, multi-criteria filtering, sorting, pagination
+│   │   └── storageService.js       # Local disk storage & cloud abstraction interface
+│   ├── uploads/
+│   │   └── .gitkeep                # Directory for uploaded product images
+│   ├── utils/
+│   │   ├── fileUtils.js            # Atomic file write (temp file + rename) & mutex queue
+│   │   ├── seedAdmin.js            # Safe CLI admin creation and user promotion utility
+│   │   └── validation.js           # Regular expressions and core validation rules
+│   └── server.js                   # Node.js HTTP server encapsulation & Express pipeline
+├── frontend/
+│   ├── css/
+│   │   ├── auth.css                # Authentication forms and responsive modal styles
+│   │   ├── clothing.css            # Clothing catalogue sidebar and filter drawer styles
+│   │   └── style.css               # Global responsive design system
+│   ├── data/
+│   │   ├── clothing.json           # Master clothing dataset (16 products)
+│   │   └── products.json           # Master store products dataset
+│   ├── js/
+│   │   ├── app.js                  # Landing page dynamic UI, cart, wishlist, search
+│   │   ├── auth.js                 # Auth form handling, client validation, alert banners
+│   │   ├── clothing-data.js        # Clothing catalog fallback dataset
+│   │   ├── clothing.js             # Multi-criteria filter engine, search, and sorting
+│   │   ├── data.js                 # Sample categories and landing page fallback products
+│   │   └── header-auth.js          # Global header authentication state manager
+│   ├── clothing.html               # Clothing catalogue page (/clothing)
+│   ├── index.html                  # Storefront landing page (/)
+│   ├── login.html                  # Sign in page (/login)
+│   └── register.html               # Account registration page (/register)
+├── postman/
+│   └── TechMart_API.postman_collection.json # Complete API collection with environment variables
+├── test/
+│   ├── fixtures/                   # Isolated test databases (never mutates production data)
+│   ├── auth.test.js                # Auth, JWT, and session lifecycle tests
+│   ├── helpers.js                  # Test fixtures setup, teardown, and HTTP/upload clients
+│   ├── products.test.js            # Product REST CRUD, query filters, and pagination tests
+│   ├── rbac.test.js                # Role-Based Access Control barrier tests (401 vs 403)
+│   ├── runAllTests.js              # Master test runner (70 assertions, 100% pass)
+│   ├── staticAndCore.test.js       # Express static, Streams, Buffers, Crypto, 404 tests
+│   └── upload.test.js              # Multer upload, MIME validation, and file access tests
+├── scratch/
+│   └── test_auth_api.js            # Baseline integration test suite (34 assertions)
+├── .env.example                    # Template environment variables
+├── .eslintrc.json                  # ESLint configuration
+├── eslint.config.js                # Modern ESLint flat config
+├── BACKEND_SYLLABUS_COVERAGE.md    # Detailed academic syllabus mapping
+├── IMPLEMENTATION_PLAN.md          # Migration and architectural audit plan
+├── VIVA_PREPARATION.md             # Oral exam questions and technical explanations
+├── package.json                    # Project dependencies and npm scripts
+└── README.md                       # Main documentation
+```
 
 ---
 
-## 📡 REST API Reference
+## ⚡ 2. Installation and Startup Commands
+
+### Prerequisites
+- **Node.js**: v18.0.0 or higher (Tested on Node.js v24.13.0)
+- **npm**: v9.0.0 or higher
+
+### Installation
+```bash
+git clone <repository-url>
+cd Sable
+npm install
+```
+
+### Environment Setup
+Create a `.env` file from `.env.example`:
+```bash
+cp .env.example .env
+```
+
+### Launch Server
+```bash
+# Production / Standard startup
+npm start
+
+# Development startup
+npm run dev
+```
+The server will boot on `http://localhost:3000`.
+
+### Seed Default Admin Account
+```bash
+npm run seed:admin
+```
+This safely creates an administrative user (`admin@techmart.in` / `AdminSecurePassword123!`) if one does not exist, or promotes an existing user:
+```bash
+node backend/utils/seedAdmin.js user@example.com
+```
+
+---
+
+## ⚙️ 3. Environment Variables
+
+| Variable | Default Value | Description |
+|---|---|---|
+| `PORT` | `3000` | Port for the HTTP server |
+| `HOST` | `0.0.0.0` | Network binding interface |
+| `NODE_ENV` | `development` | Runtime environment (`development` / `production`) |
+| `JWT_SECRET` | `techmart_default_secret...` | Cryptographic secret for signing JWTs |
+| `JWT_EXPIRES_IN` | `24h` | Token expiration duration |
+| `COOKIE_NAME` | `techmart_token` | Name of the HttpOnly authentication cookie |
+| `ADMIN_NAME` | `TechMart Administrator` | Seed admin display name |
+| `ADMIN_EMAIL` | `admin@techmart.in` | Seed admin login email |
+| `ADMIN_PASSWORD` | `AdminSecurePassword123!`| Seed admin default password |
+
+---
+
+## 🔄 4. Express Application Flow & Middleware Lifecycle
+
+Every incoming HTTP request flows sequentially through the Express middleware pipeline:
+
+```mermaid
+flowchart TD
+    Req["Incoming HTTP Request"] --> Logger["1. Logging Middleware (timing)"]
+    Logger --> CORS["2. Trusted Origin CORS & Preflight Check"]
+    CORS --> BodyParser["3. express.json() (1MB Limit) & urlencoded()"]
+    BodyParser --> CookieParser["4. cookie-parser()"]
+    CookieParser --> UploadStatic["5. /uploads static serving (images)"]
+    UploadStatic --> FrontendStatic["6. express.static() (HTML/CSS/JS)"]
+    FrontendStatic --> PageAliases["7. Page URL Aliases (/, /clothing, /login, /register)"]
+    PageAliases --> Health["8. GET /api/health"]
+    Health --> AuthRouter["9. /api/auth Router (register, login, me, logout)"]
+    AuthRouter --> ProductRouter["10. /api Router (products CRUD, categories, clothing)"]
+    ProductRouter --> CoreDemoRouter["11. /api/demo Router (streams, buffers, crypto)"]
+    CoreDemoRouter --> NotFound["12. Centralized notFoundHandler (404)"]
+    NotFound --> ErrorHandler["13. Centralized errorHandler (err, req, res, next)"]
+```
+
+### Purpose of `next()`
+`next()` is a callback passed to middleware functions. Calling `next()` hands control over to the subsequent middleware function in the stack. If arguments are passed (`next(err)`), Express bypasses all regular route handlers and jumps directly to the **4-argument centralized error middleware** `(err, req, res, next)`.
+
+---
+
+## 🔑 5. JWT Authentication & Password Security
+
+### 5.1 Registration & Login Flow
+1. **Validation & Sanitization**: Inputs are validated against format constraints, and HTML tags are stripped.
+2. **Password Hashing**: Passwords are salted and hashed using `bcryptjs` with 10 salt rounds ($2^{10}$ iterations).
+3. **JWT Generation**: On successful authentication, a signed JWT is issued with payload claims:
+   ```json
+   {
+     "id": "usr_mws4sinb_1nl2v",
+     "email": "customer@example.com",
+     "name": "Customer Name",
+     "role": "customer",
+     "iat": 1795369747,
+     "exp": 1795456147
+   }
+   ```
+4. **Secure HttpOnly Cookie**: The JWT is set in an `HttpOnly` cookie:
+   - `HttpOnly`: Inaccessible to `document.cookie` (XSS mitigation).
+   - `SameSite=Lax`: Prevents cross-site cookie transmission on third-party embeds (CSRF mitigation).
+   - `Secure`: Enabled in production for strict HTTPS transmission.
+5. **Stateful Invalidation on Logout**: An in-memory revocation blocklist ensures logged-out tokens are immediately denied even if re-sent before expiration.
+
+### 5.2 Differences: Session Tokens vs. JWTs
+| Feature | Legacy Random Session Token | Modern JSON Web Token (JWT) |
+|---|---|---|
+| **Storage** | Stored in server memory (`Map`) | Stateless; verified cryptographically |
+| **Server Restarts** | All user sessions invalidated | Valid until expiration without restart loss |
+| **Payload** | Contains no claims; lookup required | Contains user `id`, `email`, and `role` |
+| **Scalability** | Requires distributed Redis across nodes | Scales horizontally across multiple servers |
+
+---
+
+## 🛡️ 6. Role-Based Access Control (RBAC)
+
+TechMart enforces two distinct privilege tiers:
+- **`customer`**: Default role assigned to all public registrations. Customers can browse products, manage their cart and wishlist, and view their profile.
+- **`admin`**: Privileged role. Admins can create (`POST`), fully update (`PUT`), partially update (`PATCH`), and delete (`DELETE`) products, as well as upload product images.
+
+### Security Guarantees:
+- Public registration (`POST /api/auth/register`) **never** accepts or honors a role parameter; it strictly sets `role: 'customer'`.
+- Unauthenticated requests to protected endpoints return `401 Unauthorized`.
+- Authenticated customers attempting admin operations return `403 Forbidden`.
+- Safe admin creation is performed via the non-public CLI script `backend/utils/seedAdmin.js`.
+
+---
+
+## 📦 7. Product REST API Reference
 
 All requests and responses use `application/json; charset=utf-8`.
 
-### 1. Register a New User
-- **Method / URL**: `POST /api/auth/register`
-- **Request Body**:
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/health` | Public | Server health status and environment |
+| `GET` | `/api/categories` | Public | Store categories listing |
+| `GET` | `/api/clothing` | Public | Clothing catalogue (16 items) |
+| `GET` | `/api/products` | Public | Store products. Supports `category`, `search`, `minPrice`, `maxPrice`, `sortBy`, `page`, `limit` |
+| `GET` | `/api/products/:id` | Public | Single product details |
+| `POST` | `/api/products` | Admin Only | Create new product |
+| `PUT` | `/api/products/:id` | Admin Only | Full product update |
+| `PATCH` | `/api/products/:id` | Admin Only | Partial product update |
+| `DELETE`| `/api/products/:id` | Admin Only | Remove product |
+| `POST` | `/api/products/:id/image` | Admin Only | Upload image via Multer (`multipart/form-data`) |
+| `POST` | `/api/auth/register` | Public | Register customer account |
+| `POST` | `/api/auth/login` | Public | Authenticate user & issue JWT |
+| `GET` | `/api/auth/me` | Authenticated | Inspect current authenticated user |
+| `POST` | `/api/auth/logout` | Authenticated | Revoke token and clear session cookies |
+| `GET` | `/api/demo/stream-products` | Public | Node.js Streams demonstration |
+| `GET` | `/api/demo/buffer-demo` | Public | Node.js Buffer demonstration |
+| `GET` | `/api/demo/crypto-demo` | Public | Node.js Crypto demonstration |
+
+### Query Filter Examples:
+- Filter by category: `GET /api/products?category=Electronics`
+- Search keywords: `GET /api/products?search=Headphones`
+- Price bounds: `GET /api/products?minPrice=5000&maxPrice=15000`
+- Sorting: `GET /api/products?sortBy=price-asc` (`price-asc`, `price-desc`, `name-asc`, `rating-desc`)
+- Pagination: `GET /api/products?page=1&limit=4` returns:
   ```json
   {
-    "name": "Priya Sharma",
-    "email": "priya@example.com",
-    "password": "Password123!",
-    "confirmPassword": "Password123!"
+    "success": true,
+    "count": 4,
+    "total": 12,
+    "page": 1,
+    "limit": 4,
+    "totalPages": 3,
+    "data": [ ... ]
   }
   ```
-- **Responses**:
-  - `201 Created`: User created successfully. Returns `{ "success": true, "user": { "id", "name", "email", "createdAt" } }`.
-  - `400 Bad Request`: Validation failure (empty field, invalid email, password < 8 chars, passwords mismatch).
-  - `409 Conflict`: An account with this email address already exists (case-insensitive).
-  - `405 Method Not Allowed`: Invalid HTTP method (e.g. GET).
-
-### 2. User Sign In
-- **Method / URL**: `POST /api/auth/login`
-- **Request Body**:
-  ```json
-  {
-    "email": "priya@example.com",
-    "password": "Password123!"
-  }
-  ```
-- **Responses**:
-  - `200 OK`: Authentication succeeded. Sets `Set-Cookie: techmart_session=...; HttpOnly; SameSite=Lax; Max-Age=86400`. Returns `{ "success": true, "user": { "id", "name", "email" } }`.
-  - `401 Unauthorized`: Generic error message (`Invalid email address or password.`) to prevent account enumeration.
-  - `400 Bad Request`: Missing email or password.
-  - `405 Method Not Allowed`: Invalid HTTP method.
-
-### 3. Check Current Session
-- **Method / URL**: `GET /api/auth/me`
-- **Headers**: Includes session cookie automatically or via `Cookie: techmart_session=...`.
-- **Responses**:
-  - `200 OK`: Valid active session. Returns `{ "success": true, "authenticated": true, "user": { ... } }`.
-  - `401 Unauthorized`: Missing, expired, or invalid session.
-
-### 4. Sign Out
-- **Method / URL**: `POST /api/auth/logout`
-- **Responses**:
-  - `200 OK`: Clears cookie via `Set-Cookie: techmart_session=; Max-Age=0` and invalidates session token.
-
-### 5. Catalog & Health Endpoints
-- `GET /api/clothing`: Returns list of clothing catalog products.
-- `GET /api/products`: Returns all store products (supports `?category=Electronics`).
-- `GET /api/categories`: Returns list of store departments.
-- `GET /api/health`: Server health and timestamp.
 
 ---
 
-## 🚀 How to Run and Test
+## 📁 8. Multer File Upload & Storage Abstraction
 
-### 1. Launch the Server
-From the project root:
-```bash
-npm start
-```
-or
-```bash
-node backend/server.js
-```
-The server will start on `http://localhost:3000`.
+The image upload feature is implemented using **Multer**:
+1. **Role Restriction**: Protected by `authenticateJWT` and `authorizeRoles('admin')`.
+2. **Storage**: Uses disk storage saving to `backend/uploads/`.
+3. **File Naming**: Collision-resistant unique filenames: `prod-img-<timestamp>-<randomHex>.<ext>`.
+4. **Validation**:
+   - Whitelisted MIME types: `image/jpeg`, `image/png`, `image/webp`, `image/gif`.
+   - Max file size: 5MB (`5 * 1024 * 1024` bytes).
+   - Rejects text, executables, or unknown files with `400 Bad Request`.
+5. **Static Serving**: Uploaded images are served at `/uploads/<filename>`.
+6. **Path Traversal Guard**: Filename sanitization via `path.basename()` and directory boundary checks.
+7. **Cloud Storage Extensibility**: The `storageService.js` class defines a standard interface (`getPublicUrl`, `deleteFile`, `uploadToCloud`). In cloud production, AWS S3 or Cloudinary can be plugged in without changing the controller logic.
 
-### 2. Available Routes
-- **Landing Page**: [http://localhost:3000/](http://localhost:3000/)
-- **Clothing Catalogue**: [http://localhost:3000/clothing](http://localhost:3000/clothing)
-- **Sign In**: [http://localhost:3000/login](http://localhost:3000/login)
-- **Create Account**: [http://localhost:3000/register](http://localhost:3000/register)
+---
 
-### 3. Run Automated Integration Test Suite
-To verify all 34 tests covering authentication, session cookies, status codes, hashing, catalogue layout assets, and static serving:
+## 💻 9. Node.js Core Modules Demonstrations
+
+The backend preserves and enriches academic demonstrations of Node.js core modules:
+
+| Core Module | Implementation Details | Live Endpoint / Demonstration |
+|---|---|---|
+| **`http`** | Server encapsulation via `http.createServer(app)`. | Used across the entire backend; handles connections, graceful shutdown (`SIGTERM`/`SIGINT`). |
+| **`fs` & `fs.promises`** | Asynchronous non-blocking file reads and atomic writes with mutex concurrency queue (`synchronizedWrite`). | [`backend/utils/fileUtils.js`](file:///d:/SEM5/BT/Sable/backend/utils/fileUtils.js) |
+| **`path`** | Safe path joining, normalization, and directory traversal defense. | [`backend/services/storageService.js`](file:///d:/SEM5/BT/Sable/backend/services/storageService.js) |
+| **Streams** | `fs.createReadStream().pipe(res)` pipelines file data directly to HTTP response stream. | `GET /api/demo/stream-products` |
+| **Buffers** | Binary memory allocation (`Buffer.alloc`), string encoding, byte length measurement, and Base64/Hex conversions. | `GET /api/demo/buffer-demo` |
+| **`events`** | Custom `EventEmitter` instances emitting decoupled audit logs for authentication and product mutations. | Console logs `[Event: userRegistered]`, `[Event: productCreated]` |
+| **`crypto`** | Cryptographically secure random bytes (`randomBytes(16)`), UUIDv4 generation (`randomUUID()`), and SHA-256 hashes. | `GET /api/demo/crypto-demo` |
+
+---
+
+## 🧪 10. Automated Testing & Postman Collection
+
+### 10.1 Running Automated Tests
 ```bash
+# Run the complete 70-assertion master test suite
 npm test
-```
-or
-```bash
-node scratch/test_auth_api.js
+
+# Run legacy auth integration tests (34 assertions)
+npm run test:auth
+
+# Run ESLint quality checks
+npm run lint
 ```
 
-### 4. Inspecting in Browser Developer Tools
-1. **Network Tab**:
-   - Filter by `Fetch/XHR`. Submit the Login or Register form.
-   - Observe the `POST` request, JSON payload in **Payload**, and formatted response in **Response**.
-   - Check the status code: `201` for registration, `200` for login, `409` for duplicate emails, `401` for bad passwords.
-2. **Application / Storage Tab**:
-   - Under **Cookies**, select `http://localhost:3000`.
-   - After signing in, notice the `techmart_session` cookie marked as `HttpOnly` and `SameSite=Lax`.
-3. **Console**:
-   - Server terminal logs event emitter actions (`[Event: userRegistered]` and `[Event: userLoggedIn]`).
+### 10.2 Critical Test Safety
+Unlike scripts that reset production databases, our test runner uses **Fixture Isolation**:
+- It sets `process.env.USERS_FILE = test/fixtures/users.test.json` and `process.env.PRODUCTS_FILE = test/fixtures/products.test.json`.
+- Tests run on an isolated port (`4001`).
+- Production data in `backend/data/users.json` is **never overwritten or altered**.
 
----
-
-## 📂 Project Structure
-```
-d:\Sable\
-├── backend\
-│   ├── server.js               # Core Node.js HTTP server & static streaming
-│   ├── routes\
-│   │   └── authRoutes.js       # Auth controllers (register, login, me, logout)
-│   ├── events\
-│   │   └── authEvents.js       # EventEmitter audit logger
-│   ├── utils\
-│   │   └── validation.js       # Input validation utilities
-│   └── data\
-│       └── users.json          # Persistent user database (bcrypt hashes)
-├── frontend\
-│   ├── index.html              # Semantic HTML5 Landing Page (100% Preserved)
-│   ├── clothing.html           # Dedicated Clothing Product Catalogue Page
-│   ├── login.html              # Dedicated Sign In Page
-│   ├── register.html           # Dedicated Create Account Page
-│   ├── css\
-│   │   ├── style.css           # Global responsive design system & shared styles
-│   │   ├── clothing.css        # Clothing catalogue layout & filter drawer styles
-│   │   └── auth.css            # Authentication form & alert styling
-│   ├── js\
-│   │   ├── auth.js             # Client-side validation, password toggles, Fetch API
-│   │   ├── header-auth.js      # Global header authentication sync & account menu controller
-│   │   ├── app.js              # Landing page application controller
-│   │   ├── data.js             # Landing page catalog demo dataset
-│   │   ├── clothing.js         # Clothing catalogue multi-filter & cart controller
-│   │   └── clothing-data.js    # Clothing demo dataset (fallback)
-│   └── data\
-│       ├── products.json       # General products REST dataset
-│       └── clothing.json       # Clothing catalogue REST dataset (16 items)
-├── scratch\
-│   └── test_auth_api.js        # 34-step automated integration test script
-├── .gitignore                  # Git exclusions (node_modules, tmp files)
-├── package.json                # Project configuration, scripts, and bcryptjs dependency
-└── README.md                   # Comprehensive academic documentation
-```
+### 10.3 Importing into Postman
+1. Open Postman -> Click **Import**.
+2. Select [`postman/TechMart_API.postman_collection.json`](file:///d:/SEM5/BT/Sable/postman/TechMart_API.postman_collection.json).
+3. The collection includes predefined requests for:
+   - Health & Core Demonstrations (Streams, Buffers, Crypto)
+   - Authentication (Registration, Login, Duplicate Conflict, Me, Logout)
+   - Product Catalog & REST CRUD (GET, POST, PUT, PATCH, DELETE, Filtering, Pagination)
+   - Multer File Upload (Admin success, Customer 403 Forbidden)
+4. Running the **Login Admin** request automatically saves the JWT token into the collection variable `adminToken`.

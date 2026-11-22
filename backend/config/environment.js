@@ -1,0 +1,60 @@
+/**
+ * TechMart — Centralized Environment Configuration
+ * Demonstrates: Configuration Management, Path resolution, Process environment handling
+ */
+
+const path = require('path');
+const dotenv = require('dotenv');
+
+// Load .env if present
+dotenv.config();
+
+const ROOT_DIR = path.resolve(__dirname, '..', '..');
+const BACKEND_DIR = path.resolve(__dirname, '..');
+const FRONTEND_DIR = path.resolve(ROOT_DIR, 'frontend');
+
+const config = {
+  env: process.env.NODE_ENV || 'development',
+  isProduction: process.env.NODE_ENV === 'production',
+  port: parseInt(process.env.PORT, 10) || 3000,
+  host: process.env.HOST || '0.0.0.0',
+
+  // JWT Configuration
+  jwt: {
+    secret: process.env.JWT_SECRET || 'techmart_default_development_secret_change_in_production_2026',
+    expiresIn: process.env.JWT_EXPIRES_IN || '24h',
+    cookieName: process.env.COOKIE_NAME || 'techmart_token',
+    cookieMaxAgeMs: 24 * 60 * 60 * 1000 // 24 hours
+  },
+
+  // Directory paths
+  paths: {
+    root: ROOT_DIR,
+    backend: BACKEND_DIR,
+    frontend: FRONTEND_DIR,
+    get data() {
+      return process.env.DATA_DIR || path.join(BACKEND_DIR, 'data');
+    },
+    get usersFile() {
+      return process.env.USERS_FILE || path.join(BACKEND_DIR, 'data', 'users.json');
+    },
+    get productsFile() {
+      return process.env.PRODUCTS_FILE || path.join(FRONTEND_DIR, 'data', 'products.json');
+    },
+    get clothingFile() {
+      return process.env.CLOTHING_FILE || path.join(FRONTEND_DIR, 'data', 'clothing.json');
+    },
+    get uploads() {
+      return path.join(BACKEND_DIR, 'uploads');
+    }
+  },
+
+  // Seed Admin Credentials (for non-interactive creation / test promotion)
+  adminSeed: {
+    name: process.env.ADMIN_NAME || 'TechMart Administrator',
+    email: (process.env.ADMIN_EMAIL || 'admin@techmart.in').toLowerCase(),
+    password: process.env.ADMIN_PASSWORD || 'AdminSecurePassword123!'
+  }
+};
+
+module.exports = config;
