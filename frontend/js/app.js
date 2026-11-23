@@ -137,49 +137,31 @@
   // -------------------------------------------------------------
   function renderCategories() {
     if (!elements.categoriesGrid) return;
-    elements.categoriesGrid.innerHTML = state.categories.map(cat => `
-      <article class="category-card" data-category="${cat.filterKey}" role="button" tabindex="0" aria-label="Explore ${cat.name}">
-        <div class="category-img-box">
-          <img 
-            src="${cat.image}" 
-            alt="${cat.name}" 
-            class="category-img" 
-            loading="lazy"
-            onerror="this.parentElement.innerHTML='<div class=\\'image-placeholder\\'><span>${cat.name}</span></div>'"
-          />
-        </div>
-        <div class="category-content">
-          <h3 class="category-name">${cat.name}</h3>
-          <p class="category-meta">${cat.count} Items</p>
-        </div>
-      </article>
-    `).join('');
+    elements.categoriesGrid.innerHTML = state.categories.map(cat => {
+      let targetHref = 'clothing.html';
+      if (cat.name === 'Electronics' || cat.filterKey === 'Electronics') targetHref = 'electronics.html';
+      else if (cat.name === 'Fashion' || cat.filterKey === 'Fashion') targetHref = 'clothing.html';
+      else if (cat.name === 'Home & Kitchen' || cat.filterKey === 'Home & Kitchen') targetHref = 'home-kitchen.html';
+      else if (cat.name.includes('Beauty') || cat.filterKey.includes('Beauty')) targetHref = 'personal-beauty.html';
 
-    // Attach click listeners to category cards
-    elements.categoriesGrid.querySelectorAll('.category-card').forEach(card => {
-      card.addEventListener('click', () => {
-        const catKey = card.getAttribute('data-category');
-        if (catKey === 'Fashion') {
-          window.location.href = 'clothing.html';
-          return;
-        }
-        selectCategory(catKey);
-        scrollToProducts();
-      });
-
-      card.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          const catKey = card.getAttribute('data-category');
-          if (catKey === 'Fashion') {
-            window.location.href = 'clothing.html';
-            return;
-          }
-          selectCategory(catKey);
-          scrollToProducts();
-        }
-      });
-    });
+      return `
+        <a href="${targetHref}" class="category-card" data-category="${cat.filterKey}" aria-label="Explore ${cat.name}">
+          <div class="category-img-box">
+            <img 
+              src="${cat.image}" 
+              alt="${cat.name}" 
+              class="category-img" 
+              loading="lazy"
+              onerror="this.parentElement.innerHTML='<div class=\\'image-placeholder\\'><span>${cat.name}</span></div>'"
+            />
+          </div>
+          <div class="category-content">
+            <h3 class="category-name">${cat.name}</h3>
+            <span class="category-meta">${cat.count} Items</span>
+          </div>
+        </a>
+      `;
+    }).join('');
   }
 
   // -------------------------------------------------------------

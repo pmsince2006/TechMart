@@ -20,62 +20,57 @@
   <!-- Full Viewport Width Store Wrapper -->
   <div class="store-wrapper">
 
-    <!-- 1. Promotional Announcement Bar -->
-    <aside class="promo-bar" aria-label="Promotions and regional settings">
-      <div class="promo-bar-content">
-        <div class="promo-center">
-          FREE SHIPPING ON ELIGIBLE ORDERS • 30-DAY EASY RETURNS
-        </div>
-        <div class="promo-meta">
-          <label class="sr-only" for="languageSelect">Language</label>
-          <select id="languageSelect" class="meta-select" aria-label="Select Language">
-            <option value="en">English ▾</option>
-            <option value="hi">Hindi (हिंदी) ▾</option>
-          </select>
-          <label class="sr-only" for="currencySelect">Currency</label>
-          <select id="currencySelect" class="meta-select" aria-label="Select Currency">
-            <option value="inr">INR (₹) ▾</option>
-            <option value="usd">USD ($) ▾</option>
-          </select>
-        </div>
-      </div>
-    </aside>
-
-    <!-- 2. Main Navigation Bar -->
+    <!-- 1. Main Navigation Bar (First Section at Top of Page) -->
     <header class="site-header" id="siteHeader">
       <div class="container">
         <nav class="nav-container" aria-label="Main Navigation">
           
-          <!-- Mobile Menu Toggle Button -->
-          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open mobile navigation menu">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-          </button>
-
-          <!-- Left Navigation Links -->
+          <!-- LEFT: Brand Logo & Mobile Menu Toggle -->
           <div class="nav-left">
-            <ul class="nav-links">
-              <li><a href="index.html" class="nav-link">Home</a></li>
-              <li><a href="index.html#categoriesSection" class="nav-link">Shop by Category</a></li>
-              <li><a href="index.html#productsSection" class="nav-link">Electronics</a></li>
-              <li><a href="clothing.html" class="nav-link active">Fashion</a></li>
-              <li><a href="index.html#productsSection" class="nav-link">Home & Kitchen</a></li>
-              <li><a href="index.html#productsSection" class="nav-link">Accessories</a></li>
-            </ul>
-          </div>
-
-          <!-- Centered Brand Logo (Editorial Serif) -->
-          <div class="nav-center">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open mobile navigation menu">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
             <a href="index.html" class="brand-logo" title="TechMart Home">
-              TechMart
+              TECHMART
             </a>
           </div>
 
-          <!-- Right Navigation Tools: Search, Wishlist, Cart, Login -->
+          <!-- CENTER: Navigation Links -->
+          <div class="nav-center">
+            <ul class="nav-links">
+              <li><a href="index.html" class="nav-link">Home</a></li>
+              <li><a href="electronics.html" class="nav-link">Electronics</a></li>
+              <li><a href="clothing.html" class="nav-link active">Fashion</a></li>
+              <li><a href="home-kitchen.html" class="nav-link">Home & Kitchen</a></li>
+              <li><a href="personal-beauty.html" class="nav-link">Personal & Beauty Care</a></li>
+            </ul>
+          </div>
+
+          <!-- RIGHT: Search Bar, Wishlist, Cart, Login -->
           <div class="nav-right">
+            <!-- Search Form Pill -->
+            <form class="search-form" id="searchForm" role="search">
+              <label for="searchInput" class="sr-only">Search products</label>
+              <input 
+                type="search" 
+                id="searchInput" 
+                class="search-input" 
+                placeholder="Search products..." 
+                autocomplete="off"
+                aria-label="Search products in catalog"
+              />
+              <button type="submit" class="search-submit-btn" aria-label="Submit search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </button>
+            </form>
+
             <!-- Wishlist Button -->
             <button type="button" class="btn-icon" id="wishlistBtn" aria-label="View saved wishlist items" title="Wishlist">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -598,13 +593,10 @@
     </div>
     <nav class="mobile-drawer-nav">
       <a href="index.html" class="mobile-nav-link">Home</a>
-      <a href="index.html#categoriesSection" class="mobile-nav-link">Shop by Category</a>
-      <a href="index.html#productsSection" class="mobile-nav-link">Electronics</a>
-      <a href="clothing.html" class="mobile-nav-link" style="font-weight: 700;">Fashion (Clothing)</a>
-      <a href="index.html#productsSection" class="mobile-nav-link">Home & Kitchen</a>
-      <a href="index.html#productsSection" class="mobile-nav-link">Beauty & Personal Care</a>
-      <a href="index.html#productsSection" class="mobile-nav-link">Books</a>
-      <a href="index.html#productsSection" class="mobile-nav-link">Sports & Outdoors</a>
+      <a href="electronics.html" class="mobile-nav-link">Electronics</a>
+      <a href="clothing.html" class="mobile-nav-link" style="font-weight: 700;">Fashion</a>
+      <a href="home-kitchen.html" class="mobile-nav-link">Home & Kitchen</a>
+      <a href="personal-beauty.html" class="mobile-nav-link">Personal & Beauty Care</a>
       <!-- Mobile Auth Slot (Login or Account Details) -->
       <div class="mobile-auth-slot" id="mobileAuthSlot">
         <a href="login.html" class="mobile-nav-link" style="color: var(--text-main); font-weight: 600; margin-top: 10px;">

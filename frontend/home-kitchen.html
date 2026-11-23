@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Discover architectural lighting, artisanal coffee stations, enameled cookware, and daily home essentials at TechMart." />
+  <title>Home & Kitchen — TechMart</title>
+
+  <!-- Google Fonts: Cormorant Garamond (Editorial Serif) & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link 
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" 
+    rel="stylesheet"
+  />
+
+  <!-- Stylesheets -->
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/clothing.css" />
+</head>
+<body data-category="Home & Kitchen" data-category-title="Home & Kitchen">
+
+  <!-- Full Viewport Width Store Wrapper -->
+  <div class="store-wrapper">
+
+    <!-- 1. Main Navigation Bar (First Section at Top of Page) -->
+    <header class="site-header" id="siteHeader">
+      <div class="container">
+        <nav class="nav-container" aria-label="Main Navigation">
+          
+          <!-- LEFT: Brand Logo & Mobile Menu Toggle -->
+          <div class="nav-left">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open mobile navigation menu">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <a href="index.html" class="brand-logo" title="TechMart Home">
+              TECHMART
+            </a>
+          </div>
+
+          <!-- CENTER: Navigation Links -->
+          <div class="nav-center">
+            <ul class="nav-links">
+              <li><a href="index.html" class="nav-link">Home</a></li>
+              <li><a href="electronics.html" class="nav-link">Electronics</a></li>
+              <li><a href="clothing.html" class="nav-link">Fashion</a></li>
+              <li><a href="home-kitchen.html" class="nav-link active">Home & Kitchen</a></li>
+              <li><a href="personal-beauty.html" class="nav-link">Personal & Beauty Care</a></li>
+            </ul>
+          </div>
+
+          <!-- RIGHT: Search Bar, Wishlist, Cart, Login -->
+          <div class="nav-right">
+            <!-- Search Form Pill -->
+            <form class="search-form" id="searchForm" role="search">
+              <label for="searchInput" class="sr-only">Search products</label>
+              <input 
+                type="search" 
+                id="searchInput" 
+                class="search-input" 
+                placeholder="Search products..." 
+                autocomplete="off"
+                aria-label="Search products in catalog"
+              />
+              <button type="submit" class="search-submit-btn" aria-label="Submit search">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </button>
+            </form>
+
+            <!-- Wishlist Button -->
+            <button type="button" class="btn-icon" id="wishlistBtn" aria-label="View saved wishlist items" title="Wishlist">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+              <span class="badge-count" id="wishlistBadge" style="display: none;">0</span>
+            </button>
+
+            <!-- Cart Button -->
+            <button type="button" class="btn-icon" id="cartBtn" aria-label="Open shopping bag" title="Shopping Bag">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span class="badge-count" id="cartBadge" style="display: none;">0</span>
+            </button>
+
+            <!-- Desktop Auth Slot (Login or Account Dropdown) -->
+            <div class="header-auth-slot" id="headerAuthSlot">
+              <a href="login.html" class="login-link" title="Account Sign In">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+                <span>Login</span>
+              </a>
+            </div>
+          </div>
+
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content: Home & Kitchen Catalogue -->
+    <main id="mainContent">
+
+      <!-- Breadcrumbs Bar -->
+      <div class="catalogue-breadcrumb-bar">
+        <div class="container">
+          <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb-list">
+              <li><a href="index.html" class="breadcrumb-link">Home</a></li>
+              <li class="breadcrumb-separator" aria-hidden="true">/</li>
+              <li class="breadcrumb-current" aria-current="page">Home & Kitchen</li>
+            </ol>
+          </nav>
+        </div>
+      </div>
+
+      <!-- Catalogue Heading Section -->
+      <section class="catalogue-header-section">
+        <div class="container">
+          <h1 class="catalogue-heading">Home & Kitchen</h1>
+          <p class="catalogue-subheading">
+            Architectural lighting, artisanal brew stations, enameled cast iron cookware, and modern home essentials.
+          </p>
+        </div>
+      </section>
+
+      <!-- Main Catalogue Layout: Sidebar + Product Grid -->
+      <div class="container">
+        <div class="catalogue-layout">
+
+          <!-- Left Filter Sidebar -->
+          <aside class="filters-sidebar" id="filtersSidebar" aria-label="Home and Kitchen product filters">
+            <div class="filters-header">
+              <h2 class="filters-title">Filters</h2>
+              <div style="display: flex; align-items: center; gap: 12px;">
+                <button type="button" class="clear-filters-btn" id="clearFiltersBtn">Clear all</button>
+                <button type="button" class="btn-icon" id="closeFiltersBtn" aria-label="Close filters drawer" style="display: none;">
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <!-- Filter Group 1: Subcategories (Dynamically populated) -->
+            <div class="filter-group">
+              <h3 class="filter-group-title">Department</h3>
+              <ul class="filter-options-list" id="subcategoryFiltersList">
+                <!-- Injected via category-catalogue.js -->
+              </ul>
+            </div>
+
+            <!-- Filter Group 2: Price Range -->
+            <div class="filter-group">
+              <h3 class="filter-group-title">Price Range</h3>
+              <ul class="filter-options-list">
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="checkbox" value="under-3000" data-price-filter class="filter-input" />
+                      <span>Under ₹3,000</span>
+                    </span>
+                  </label>
+                </li>
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="checkbox" value="3000-7999" data-price-filter class="filter-input" />
+                      <span>₹3,000–₹7,999</span>
+                    </span>
+                  </label>
+                </li>
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="checkbox" value="8000-19999" data-price-filter class="filter-input" />
+                      <span>₹8,000–₹19,999</span>
+                    </span>
+                  </label>
+                </li>
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="checkbox" value="20000-plus" data-price-filter class="filter-input" />
+                      <span>₹20,000 and above</span>
+                    </span>
+                  </label>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Filter Group 3: Minimum Rating -->
+            <div class="filter-group">
+              <h3 class="filter-group-title">Customer Rating</h3>
+              <ul class="filter-options-list">
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="radio" name="ratingFilter" value="4" data-rating-filter class="filter-input" />
+                      <span>4★ and above</span>
+                    </span>
+                  </label>
+                </li>
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="radio" name="ratingFilter" value="3" data-rating-filter class="filter-input" />
+                      <span>3★ and above</span>
+                    </span>
+                  </label>
+                </li>
+                <li>
+                  <label class="filter-checkbox-label">
+                    <span class="filter-control-left">
+                      <input type="radio" name="ratingFilter" value="0" data-rating-filter class="filter-input" checked />
+                      <span>All Ratings</span>
+                    </span>
+                  </label>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Mobile Apply Button -->
+            <div style="margin-top: 24px;" class="mobile-only-btn-wrap">
+              <button type="button" class="btn btn-primary" id="applyFiltersBtn" style="width: 100%;">
+                Apply Filters
+              </button>
+            </div>
+          </aside>
+
+          <!-- Right Content: Toolbar + Product Grid -->
+          <section class="catalogue-content-area" aria-label="Home and kitchen product catalogue">
+            
+            <!-- Toolbar -->
+            <div class="catalogue-toolbar">
+              
+              <!-- Left Toolbar (Mobile Filters Trigger & Search Input) -->
+              <div class="toolbar-left">
+                <button type="button" class="mobile-filters-trigger-btn" id="mobileFiltersTriggerBtn" aria-label="Open filter options">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="4" y1="21" x2="4" y2="14"></line>
+                    <line x1="4" y1="10" x2="4" y2="3"></line>
+                    <line x1="12" y1="21" x2="12" y2="12"></line>
+                    <line x1="12" y1="8" x2="12" y2="3"></line>
+                    <line x1="20" y1="21" x2="20" y2="16"></line>
+                    <line x1="20" y1="12" x2="20" y2="3"></line>
+                    <line x1="1" y1="14" x2="7" y2="14"></line>
+                    <line x1="9" y1="8" x2="15" y2="8"></line>
+                    <line x1="17" y1="16" x2="23" y2="16"></line>
+                  </svg>
+                  <span>Filters</span>
+                </button>
+
+                <!-- Search Input with Clear Button -->
+                <div class="catalogue-search-wrapper">
+                  <span class="catalogue-search-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </span>
+                  <input 
+                    type="search" 
+                    id="catalogueSearchInput" 
+                    class="catalogue-search-input" 
+                    placeholder="Search home items, lighting, cookware..." 
+                    autocomplete="off"
+                    aria-label="Search home and kitchen products"
+                  />
+                  <button type="button" class="catalogue-search-clear-btn" id="catalogueSearchClearBtn" aria-label="Clear search input" style="display: none;">
+                    ✕
+                  </button>
+                </div>
+              </div>
+
+              <!-- Right Toolbar (Results Count & Sort Selector) -->
+              <div class="toolbar-right">
+                <span class="results-count-text" id="resultsCountText">Loading products...</span>
+
+                <div class="sort-wrapper">
+                  <label for="catalogueSortSelect" class="sort-label">Sort:</label>
+                  <select id="catalogueSortSelect" class="catalogue-sort-select" aria-label="Sort home and kitchen products">
+                    <option value="recommended">Featured First</option>
+                    <option value="price-low">Price: Low to High</option>
+                    <option value="price-high">Price: High to Low</option>
+                    <option value="name-az">Name: A to Z</option>
+                    <option value="rating">Highest Rated</option>
+                  </select>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Active Filter Chips -->
+            <div id="activeChipsContainer"></div>
+
+            <!-- Products Grid -->
+            <div class="clothing-grid catalogue-grid" id="catalogueGrid" aria-live="polite">
+              <!-- Dynamically populated via category-catalogue.js -->
+            </div>
+
+          </section>
+
+        </div>
+      </div>
+
+      <!-- Mobile Filter Drawer Backdrop -->
+      <div class="filters-drawer-backdrop" id="filtersBackdrop" aria-hidden="true"></div>
+
+    </main>
+
+    <!-- Shared Black Footer -->
+    <footer class="site-footer" aria-label="Site Footer">
+      <div class="container">
+        <div class="footer-top">
+          <!-- Column 1: About TechMart -->
+          <div class="footer-col">
+            <h3 class="footer-col-title">About TechMart</h3>
+            <ul class="footer-links">
+              <li><a href="#" class="footer-link">Our Company Story</a></li>
+              <li><a href="#" class="footer-link">Sustainability & Ethics</a></li>
+              <li><a href="#" class="footer-link">Press & Media</a></li>
+              <li><a href="#" class="footer-link">Careers at TechMart</a></li>
+              <li><a href="#" class="footer-link">Investor Relations</a></li>
+            </ul>
+          </div>
+
+          <!-- Column 2: Orders & Purchases -->
+          <div class="footer-col">
+            <h3 class="footer-col-title">Orders & Purchases</h3>
+            <ul class="footer-links">
+              <li><a href="#" class="footer-link">Track Delivery Status</a></li>
+              <li><a href="#" class="footer-link">Shipping Policy & Rates</a></li>
+              <li><a href="#" class="footer-link">30-Day Easy Returns</a></li>
+              <li><a href="#" class="footer-link">Warranty & Repairs</a></li>
+              <li><a href="#" class="footer-link">Payment Methods</a></li>
+            </ul>
+          </div>
+
+          <!-- Column 3: Customer Care -->
+          <div class="footer-col">
+            <h3 class="footer-col-title">Customer Care</h3>
+            <ul class="footer-links">
+              <li><a href="#" class="footer-link">Help Center & FAQ</a></li>
+              <li><a href="#" class="footer-link">Contact Concierge</a></li>
+              <li><a href="#" class="footer-link">Product Authenticity</a></li>
+              <li><a href="#" class="footer-link">Trade-In Program</a></li>
+              <li><a href="#" class="footer-link">Accessibility Statement</a></li>
+            </ul>
+          </div>
+
+          <!-- Column 4: Newsletter -->
+          <div class="footer-col">
+            <h3 class="footer-col-title">The TechMart Circle</h3>
+            <p class="newsletter-desc">
+              Subscribe for private previews, architectural design releases, and member-exclusive offerings.
+            </p>
+            <form class="newsletter-form" id="newsletterForm">
+              <label for="newsletterEmail" class="sr-only">Your email address</label>
+              <div class="newsletter-input-group">
+                <input 
+                  type="email" 
+                  id="newsletterEmail" 
+                  class="newsletter-input" 
+                  placeholder="Enter your email address" 
+                  required 
+                />
+                <button type="submit" class="btn btn-primary newsletter-submit-btn">
+                  Join
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <p class="copyright-text">
+            © 2026 TechMart Retail India Pvt. Ltd. Engineered with precision. All rights reserved.
+          </p>
+          <div class="legal-links">
+            <a href="#" class="legal-link">Privacy Policy</a>
+            <a href="#" class="legal-link">Terms of Service</a>
+            <a href="#" class="legal-link">Security Disclosures</a>
+            <a href="#" class="legal-link">Cookie Settings</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Shared Shopping Bag Slide-Over Drawer -->
+  <div class="cart-backdrop" id="cartBackdrop" aria-hidden="true"></div>
+  <aside class="cart-drawer" id="cartDrawer" role="dialog" aria-modal="true" aria-label="Shopping Bag Drawer">
+    <div class="cart-drawer-header">
+      <div class="cart-header-title">
+        <h3 style="font-family: var(--font-serif); font-size: 1.25rem; font-weight: 600;">Shopping Bag</h3>
+      </div>
+      <button type="button" class="cart-close-btn" id="cartCloseBtn" aria-label="Close shopping bag">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Free Delivery Threshold Meter -->
+    <div class="free-shipping-meter" id="freeShippingMeter"></div>
+
+    <!-- Cart Items Scroll Area -->
+    <div class="cart-items-list" id="cartItemsList"></div>
+
+    <!-- Cart Drawer Footer -->
+    <div class="cart-drawer-footer">
+      <div class="cart-summary-line">
+        <span class="summary-label">Estimated Subtotal</span>
+        <span class="summary-val" id="cartSubtotal">₹0</span>
+      </div>
+      <div class="cart-summary-line">
+        <span class="summary-label">GST (Included)</span>
+        <span class="summary-val" id="cartTax">₹0</span>
+      </div>
+      <div class="cart-summary-line total-line">
+        <span class="summary-label">Order Total</span>
+        <span class="summary-val" id="cartTotal">₹0</span>
+      </div>
+
+      <button type="button" class="btn btn-primary checkout-btn" id="checkoutBtn" style="width: 100%; margin-top: 14px; padding: 12px;">
+        Proceed to Checkout
+      </button>
+
+      <div style="text-align: center; margin-top: 12px;">
+        <button type="button" class="btn-icon" id="clearCartBtn" style="font-size: 0.72rem; color: var(--text-muted); text-decoration: underline;">
+          Clear Bag
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Shared Quick View Modal -->
+  <div class="modal-backdrop" id="quickViewModal" role="dialog" aria-modal="true" aria-labelledby="quickViewTitle">
+    <div class="modal-content-box">
+      <button type="button" class="modal-close-btn" id="quickViewCloseBtn" aria-label="Close quick view modal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+      <div id="quickViewContent"></div>
+    </div>
+  </div>
+
+  <!-- Shared Mobile Navigation Drawer -->
+  <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" aria-hidden="true"></div>
+  <aside class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Mobile Navigation Drawer">
+    <div class="mobile-drawer-header">
+      <span style="font-family: var(--font-serif); font-size: 1.4rem; font-weight: 700; letter-spacing: 0.12em;">TECHMART</span>
+      <button type="button" class="btn-icon" id="mobileDrawerCloseBtn" aria-label="Close menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+    <nav class="mobile-drawer-nav">
+      <a href="index.html" class="mobile-nav-link">Home</a>
+      <a href="electronics.html" class="mobile-nav-link">Electronics</a>
+      <a href="clothing.html" class="mobile-nav-link">Fashion</a>
+      <a href="home-kitchen.html" class="mobile-nav-link" style="font-weight: 700;">Home & Kitchen</a>
+      <a href="personal-beauty.html" class="mobile-nav-link">Personal & Beauty Care</a>
+      <!-- Mobile Auth Slot -->
+      <div class="mobile-auth-slot" id="mobileAuthSlot">
+        <a href="login.html" class="mobile-nav-link" style="color: var(--text-main); font-weight: 600; margin-top: 10px;">
+          Account Login / Register →
+        </a>
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/category-catalogue.js"></script>
+  <script src="js/header-auth.js"></script>
+</body>
+</html>

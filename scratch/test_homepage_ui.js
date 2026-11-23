@@ -80,14 +80,17 @@ console.log('✓ 6. Category dataset has EXACTLY 4 categories in 2x2 order: Elec
 
 // Check CSS grid rules
 assert(css.includes('grid-template-columns: repeat(2, 1fr)'), 'CSS specifies 2 columns for categories grid');
-assert(css.includes('aspect-ratio: 16 / 10'), 'Consistent category card aspect-ratio');
+assert(css.includes('clamp(115px, 14vh, 135px)'), 'Compact category card height');
 assert(css.includes('object-fit: cover'), 'object-fit: cover used');
 assert(css.includes('@media (max-width: 640px)'), 'Mobile responsive breakpoint present for single column');
 console.log('✓ 7. CSS layout matches 2-column, 2-row grid with responsive single-column mobile collapsing');
 
 // Check product dataset preservation
 const prods = sandbox.window.SAMPLE_PRODUCTS;
-assert(Array.isArray(prods) && prods.length === 12, 'Original 12 products preserved');
+assert(Array.isArray(prods) && prods.length >= 12, 'Original products preserved');
+for (let i = 1; i <= 12; i++) {
+  assert(prods.find(p => p.id === `prod-${i}`), `Original prod-${i} preserved`);
+}
 console.log('✓ 8. Original product catalog preserved intact');
 
 console.log('\nALL HOMEPAGE UI INTEGRITY TESTS PASSED SUCCESSFULLY!');

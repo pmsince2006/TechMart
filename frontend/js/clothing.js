@@ -534,6 +534,8 @@
     state.sortBy = 'recommended';
 
     if (elements.searchInput) elements.searchInput.value = '';
+    const headerSearchInput = document.getElementById('searchInput');
+    if (headerSearchInput) headerSearchInput.value = '';
     if (elements.searchClearBtn) elements.searchClearBtn.style.display = 'none';
     if (elements.sortSelect) elements.sortSelect.value = 'recommended';
 
@@ -864,8 +866,30 @@
   // -------------------------------------------------------------
   function setupEventListeners() {
     // 1. Search with Live Debounce & Clear Control
+    const headerSearchInput = document.getElementById('searchInput');
+    const headerSearchForm = document.getElementById('searchForm');
+
+    if (headerSearchInput) {
+      headerSearchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        if (elements.searchInput) elements.searchInput.value = e.target.value;
+        if (elements.searchClearBtn) {
+          elements.searchClearBtn.style.display = state.searchQuery.length > 0 ? 'flex' : 'none';
+        }
+        applyFiltersAndSort();
+      });
+    }
+
+    if (headerSearchForm) {
+      headerSearchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        applyFiltersAndSort();
+      });
+    }
+
     elements.searchInput?.addEventListener('input', (e) => {
       state.searchQuery = e.target.value;
+      if (headerSearchInput) headerSearchInput.value = e.target.value;
       if (elements.searchClearBtn) {
         elements.searchClearBtn.style.display = state.searchQuery.length > 0 ? 'flex' : 'none';
       }
@@ -875,6 +899,7 @@
     elements.searchClearBtn?.addEventListener('click', () => {
       state.searchQuery = '';
       if (elements.searchInput) elements.searchInput.value = '';
+      if (headerSearchInput) headerSearchInput.value = '';
       elements.searchClearBtn.style.display = 'none';
       applyFiltersAndSort();
     });
