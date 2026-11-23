@@ -33,27 +33,11 @@ window.SAMPLE_CATEGORIES = [
   },
   {
     id: "cat-beauty",
-    name: "Beauty & Personal Care",
+    name: "Personal & Beauty Care",
     subtitle: "Precision Grooming & Wellness",
     count: 19,
     image: "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&w=800&q=80",
     filterKey: "Beauty & Personal Care"
-  },
-  {
-    id: "cat-books",
-    name: "Books",
-    subtitle: "Monographs & Tech Essays",
-    count: 15,
-    image: "https://images.unsplash.com/photo-1512820790803-83ca734da794?auto=format&fit=crop&w=800&q=80",
-    filterKey: "Books"
-  },
-  {
-    id: "cat-sports",
-    name: "Sports & Outdoors",
-    subtitle: "Fitness Trackers & Gear",
-    count: 22,
-    image: "https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80",
-    filterKey: "Sports & Outdoors"
   }
 ];
 

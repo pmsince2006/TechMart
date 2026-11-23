@@ -19,61 +19,37 @@
   <!-- Store Canvas Wrapper (Framed by warm beige background matching SABLE reference) -->
   <div class="store-wrapper">
 
-    <!-- 1. Promotional Announcement Bar -->
-    <aside class="promo-bar" aria-label="Promotions and regional settings">
-      <div class="promo-bar-content">
-        <div class="promo-center">
-          FREE SHIPPING ON ELIGIBLE ORDERS • 30-DAY EASY RETURNS
-        </div>
-        <div class="promo-meta">
-          <label class="sr-only" for="languageSelect">Language</label>
-          <select id="languageSelect" class="meta-select" aria-label="Select Language">
-            <option value="en">English ▾</option>
-            <option value="hi">Hindi (हिंदी) ▾</option>
-          </select>
-          <label class="sr-only" for="currencySelect">Currency</label>
-          <select id="currencySelect" class="meta-select" aria-label="Select Currency">
-            <option value="inr">INR (₹) ▾</option>
-            <option value="usd">USD ($) ▾</option>
-          </select>
-        </div>
-      </div>
-    </aside>
-
-    <!-- 2. Main Navigation Bar -->
+    <!-- 1. Main Navigation Bar (First Section at Top of Page) -->
     <header class="site-header" id="siteHeader">
       <div class="container">
         <nav class="nav-container" aria-label="Main Navigation">
           
-          <!-- Mobile Menu Toggle -->
-          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open mobile navigation menu">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="3" y1="12" x2="21" y2="12"></line>
-              <line x1="3" y1="6" x2="21" y2="6"></line>
-              <line x1="3" y1="18" x2="21" y2="18"></line>
-            </svg>
-          </button>
-
-          <!-- Left Navigation Links -->
+          <!-- LEFT: Brand Logo & Mobile Menu Toggle -->
           <div class="nav-left">
-            <ul class="nav-links">
-              <li><a href="#heroSection" class="nav-link active">Home</a></li>
-              <li><a href="#categoriesSection" class="nav-link">Shop by Category</a></li>
-              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Electronics')">Electronics</a></li>
-              <li><a href="clothing.html" class="nav-link">Fashion</a></li>
-              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Home & Kitchen')">Home & Kitchen</a></li>
-              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Accessories')">Accessories</a></li>
-            </ul>
-          </div>
-
-          <!-- Centered Brand Logo (Editorial Serif) -->
-          <div class="nav-center">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open mobile navigation menu">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
             <a href="index.html" class="brand-logo" title="TechMart Home">
-              TechMart
+              TECHMART
             </a>
           </div>
 
-          <!-- Right Navigation Tools: Search, Wishlist, Cart, Login -->
+          <!-- CENTER: Navigation Links -->
+          <div class="nav-center">
+            <ul class="nav-links">
+              <li><a href="index.html" class="nav-link active">Home</a></li>
+              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Electronics')">Electronics</a></li>
+              <li><a href="clothing.html" class="nav-link">Fashion</a></li>
+              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Home & Kitchen')">Home & Kitchen</a></li>
+              <li><a href="#productsSection" class="nav-link" onclick="window.selectNavCategory?.('Beauty & Personal Care')">Personal & Beauty Care</a></li>
+            </ul>
+          </div>
+
+          <!-- RIGHT: Search Bar, Wishlist, Cart, Login -->
           <div class="nav-right">
             <!-- Search Form Pill -->
             <form class="search-form" id="searchForm" role="search">
@@ -154,38 +130,22 @@
                   Explore Categories
                 </button>
               </div>
-
-              <!-- Trust Metrics -->
-              <div class="hero-metrics">
-                <div class="metric-item">
-                  <span class="metric-val">50K+</span>
-                  <span class="metric-label">Happy Customers</span>
-                </div>
-                <div class="metric-item">
-                  <span class="metric-val">4.9 / 5</span>
-                  <span class="metric-label">Verified Rating</span>
-                </div>
-                <div class="metric-item">
-                  <span class="metric-val">100%</span>
-                  <span class="metric-label">Authentic Tech</span>
-                </div>
-              </div>
             </div>
 
             <!-- Right Column: Visual Product Showcase -->
             <div class="hero-media-wrapper">
               <img 
-                src="https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=1200&q=80" 
-                alt="Acoustic Pro Wireless Studio Headphones in Matte Obsidian" 
+                src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=1200&q=80" 
+                alt="TechMart Curated Fashion Editorial Collection" 
                 class="hero-image"
-                onerror="this.parentElement.innerHTML='<div class=\\'image-placeholder\\'><span>Flagship Studio Acoustics</span></div>'"
+                onerror="this.parentElement.innerHTML='<div class=\\'image-placeholder\\'><span>Curated Fashion Collection</span></div>'"
               />
               <div class="hero-floating-card">
                 <div class="floating-info">
-                  <h4>Acoustic Pro X Edition</h4>
-                  <p>Active Noise Cancelling • 38h Battery</p>
+                  <h4>Editorial Collection</h4>
+                  <p>Contemporary Minimalist Tailoring</p>
                 </div>
-                <div class="floating-price">₹14,999</div>
+                <span class="collection-badge">Curated 2026</span>
               </div>
             </div>
 
@@ -545,14 +505,11 @@
       </button>
     </div>
     <nav class="mobile-drawer-nav">
-      <a href="#heroSection" class="mobile-nav-link">Home</a>
-      <a href="#categoriesSection" class="mobile-nav-link">Shop by Category</a>
+      <a href="index.html" class="mobile-nav-link">Home</a>
       <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Electronics">Electronics</a>
       <a href="clothing.html" class="mobile-nav-link">Fashion</a>
       <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Home & Kitchen">Home & Kitchen</a>
-      <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Beauty & Personal Care">Beauty & Personal Care</a>
-      <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Books">Books</a>
-      <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Sports & Outdoors">Sports & Outdoors</a>
+      <a href="#productsSection" class="mobile-nav-link" data-mobile-cat="Beauty & Personal Care">Personal & Beauty Care</a>
       <!-- Mobile Auth Slot (Login or Account Details) -->
       <div class="mobile-auth-slot" id="mobileAuthSlot">
         <a href="login.html" class="mobile-nav-link" style="color: var(--text-main); font-weight: 600; margin-top: 10px;">
@@ -575,13 +532,23 @@
   <!-- Inline Helper for Navbar Category Quick Filtering -->
   <script>
     window.selectNavCategory = function(catName) {
-      if (window.SAMPLE_PRODUCTS) {
-        const filterPills = document.querySelectorAll('.filter-pill');
-        filterPills.forEach(pill => {
-          if (pill.getAttribute('data-filter') === catName) {
-            pill.click();
-          }
-        });
+      if (catName === 'Fashion') {
+        window.location.href = 'clothing.html';
+        return;
+      }
+      const targetFilter = (catName === 'Personal & Beauty Care') ? 'Beauty & Personal Care' : catName;
+      const filterPills = document.querySelectorAll('.filter-pill');
+      let found = false;
+      filterPills.forEach(pill => {
+        const f = pill.getAttribute('data-filter');
+        if (f === targetFilter || f === catName) {
+          pill.click();
+          found = true;
+        }
+      });
+      const section = document.getElementById('productsSection');
+      if (section) {
+        section.scrollIntoView({ behavior: 'smooth' });
       }
     };
   </script>

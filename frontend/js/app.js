@@ -673,7 +673,11 @@
   // Filter & Category Navigation
   // -------------------------------------------------------------
   function selectCategory(categoryKey) {
-    state.activeCategory = categoryKey;
+    if (categoryKey === 'Personal & Beauty Care') {
+      state.activeCategory = 'Beauty & Personal Care';
+    } else {
+      state.activeCategory = categoryKey;
+    }
     updateFilterPillsUI();
     renderProducts();
   }
