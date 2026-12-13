@@ -1,0 +1,2 @@
+# Context directory
+# Centralized React Context providers (e.g., AuthContext, CartContext) will be placed here in Stage 4B.

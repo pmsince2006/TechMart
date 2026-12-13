@@ -23,6 +23,7 @@ if (!fs.existsSync(FIXTURES_DIR)) {
 function setupTestFixtures() {
   process.env.PORT = String(TEST_PORT);
   process.env.TEST_MODE = 'true';
+  process.env.MONGODB_DB_NAME = 'techmart_test';
   process.env.USERS_FILE = TEST_USERS_FILE;
   process.env.PRODUCTS_FILE = TEST_PRODUCTS_FILE;
 
@@ -43,6 +44,99 @@ function teardownTestFixtures() {
     if (fs.existsSync(TEST_USERS_FILE)) fs.unlinkSync(TEST_USERS_FILE);
     if (fs.existsSync(TEST_PRODUCTS_FILE)) fs.unlinkSync(TEST_PRODUCTS_FILE);
   } catch {}
+}
+
+/**
+ * Seeds isolated test database techmart_test with baseline test products
+ * Strictly enforces that the active connection is techmart_test
+ */
+async function seedTestDatabase() {
+  const mongoose = require('mongoose');
+  if (mongoose.connection.name !== 'techmart_test') {
+    throw new Error(`CRITICAL TEST SAFETY ERROR: Attempted to seed test fixtures into '${mongoose.connection.name}'. Must be 'techmart_test'! Aborting.`);
+  }
+
+  const User = require('../backend/models/User');
+  const Product = require('../backend/models/Product');
+  const Order = require('../backend/models/Order');
+  const Warehouse = require('../backend/models/Warehouse');
+  const InventoryReservation = require('../backend/models/InventoryReservation');
+  const WebhookEvent = require('../backend/models/WebhookEvent');
+  const GeocodeCache = require('../backend/models/GeocodeCache');
+
+  await User.deleteMany({});
+  await Product.deleteMany({});
+  await Order.deleteMany({});
+  await Warehouse.deleteMany({});
+  await InventoryReservation.deleteMany({});
+  await WebhookEvent.deleteMany({});
+  await GeocodeCache.deleteMany({});
+
+  const mainProductsRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'data', 'products.json'), 'utf8'));
+  const clothingRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'data', 'clothing.json'), 'utf8'));
+
+  const testProducts = [
+    ...mainProductsRaw.map(p => ({
+      customId: p.id,
+      name: p.name,
+      catalogType: 'main',
+      category: p.category,
+      subcategory: p.subcategory || 'General',
+      price: p.price,
+      originalPrice: p.originalPrice || p.price,
+      discount: p.discount || null,
+      rating: p.rating !== undefined ? p.rating : 5.0,
+      reviewsCount: p.reviewsCount || 0,
+      badge: p.badge || null,
+      inStock: p.inStock !== undefined ? p.inStock : true,
+      image: p.image,
+      description: p.description || ''
+    })),
+    ...clothingRaw.map(c => ({
+      customId: c.id,
+      name: c.name,
+      catalogType: 'clothing',
+      category: 'Fashion',
+      subcategory: c.type || 'Apparel',
+      department: c.department || 'Unisex',
+      clothingType: c.type || null,
+      sizes: c.sizes,
+      price: c.price,
+      originalPrice: c.originalPrice || c.price,
+      discount: c.discount || null,
+      rating: c.rating !== undefined ? c.rating : 5.0,
+      reviewsCount: c.reviewsCount || 0,
+      badge: c.badge || null,
+      inStock: c.inStock !== undefined ? c.inStock : true,
+      image: c.image,
+      description: c.description || ''
+    }))
+  ];
+
+  await Product.insertMany(testProducts);
+}
+
+/**
+ * Cleans up ephemeral test data from techmart_test
+ */
+async function cleanTestDatabase() {
+  const mongoose = require('mongoose');
+  if (mongoose.connection.name === 'techmart_test') {
+    const User = require('../backend/models/User');
+    const Product = require('../backend/models/Product');
+    const Order = require('../backend/models/Order');
+    const Warehouse = require('../backend/models/Warehouse');
+    const InventoryReservation = require('../backend/models/InventoryReservation');
+    const WebhookEvent = require('../backend/models/WebhookEvent');
+    const GeocodeCache = require('../backend/models/GeocodeCache');
+    await User.deleteMany({});
+    await Product.deleteMany({});
+    await Order.deleteMany({});
+    await Warehouse.deleteMany({});
+    await InventoryReservation.deleteMany({});
+    await WebhookEvent.deleteMany({});
+    await GeocodeCache.deleteMany({});
+  }
 }
 
 /**
@@ -156,6 +250,8 @@ module.exports = {
   TEST_PORT,
   setupTestFixtures,
   teardownTestFixtures,
+  seedTestDatabase,
+  cleanTestDatabase,
   request,
   uploadRequest
 };

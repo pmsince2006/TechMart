@@ -30,7 +30,11 @@ module.exports = [
         clearInterval: 'readonly',
         Set: 'readonly',
         Map: 'readonly',
-        Promise: 'readonly'
+        Promise: 'readonly',
+        fetch: 'readonly',
+        AbortController: 'readonly',
+        URL: 'readonly',
+        URLSearchParams: 'readonly'
       }
     },
     rules: {

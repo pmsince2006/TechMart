@@ -59,6 +59,14 @@ async function authenticateJWT(req, res, next) {
       });
     }
 
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        authenticated: false,
+        message: 'This account has been deactivated. Please contact support.'
+      });
+    }
+
     // Attach sanitized user to request object
     req.user = sanitizeUser(user);
     next();
@@ -89,7 +97,7 @@ async function optionalAuth(req, res, next) {
   try {
     const decoded = verifyToken(token);
     const user = await findUserById(decoded.id);
-    req.user = user ? sanitizeUser(user) : null;
+    req.user = (user && user.isActive !== false) ? sanitizeUser(user) : null;
   } catch {
     req.user = null;
   }

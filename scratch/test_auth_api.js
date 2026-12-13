@@ -13,6 +13,7 @@ const path = require('path');
 // Set TEST PORT before requiring server logic
 process.env.PORT = '3999';
 process.env.TEST_MODE = 'true';
+process.env.MONGODB_DB_NAME = 'techmart_test';
 
 // CRITICAL TEST SAFETY: Use isolated temporary test storage
 const TEST_USERS_PATH = path.join(__dirname, 'test_users_fixture.json');
@@ -20,18 +21,24 @@ fs.writeFileSync(TEST_USERS_PATH, '[]\n', 'utf8');
 process.env.USERS_FILE = TEST_USERS_PATH;
 const USERS_PATH = TEST_USERS_PATH;
 
+const { connectDB, disconnectDB } = require('../backend/config/database');
+const User = require('../backend/models/User');
+const Product = require('../backend/models/Product');
+const { seedTestDatabase } = require('../test/helpers');
+
 // Require server
 const { server } = require('../backend/server');
-if (!server.listening) {
-  server.listen(3999, '0.0.0.0');
-}
 
 // Cleanup helper
-function cleanup() {
+async function cleanup() {
   try {
     if (fs.existsSync(TEST_USERS_PATH)) {
       fs.unlinkSync(TEST_USERS_PATH);
     }
+  } catch (_) {}
+  try {
+    await User.deleteMany({});
+    await disconnectDB();
   } catch (_) {}
 }
 
@@ -84,6 +91,15 @@ async function runTests() {
   }
 
   try {
+    await connectDB();
+    await User.deleteMany({}); // Ensure clean state in techmart_test
+    if ((await Product.countDocuments()) === 0) {
+      await seedTestDatabase();
+    }
+    if (!server.listening) {
+      await new Promise(r => server.listen(3999, '0.0.0.0', r));
+    }
+
     // 1. Health check
     const healthRes = await request({ host: 'localhost', port: 3999, path: '/api/health', method: 'GET' });
     assert(healthRes.statusCode === 200 && healthRes.body.status === 'ok', 'GET /api/health returns 200 OK');
@@ -173,10 +189,8 @@ async function runTests() {
     });
     assert(meAfterReg.statusCode === 200 && meAfterReg.body.authenticated === true, 'GET /api/auth/me confirms authenticated session immediately after registration');
 
-    // Verify storage in isolated test database
-    const rawUsersJson = fs.readFileSync(USERS_PATH, 'utf8');
-    const storedUsers = JSON.parse(rawUsersJson);
-    const storedUser = storedUsers.find(u => u.email === 'priya.sharma@techmart.in');
+    // Verify storage in isolated test database (MongoDB)
+    const storedUser = await User.findOne({ email: 'priya.sharma@techmart.in' }).select('+passwordHash');
     assert(storedUser && storedUser.passwordHash.startsWith('$2'), 'User record is safely persisted with bcrypt hash ($2)');
     assert(!storedUser.password, 'Raw password is NEVER stored in database');
 
@@ -249,13 +263,17 @@ async function runTests() {
     assert(meAfterLogout.statusCode === 401, 'GET /api/auth/me returns 401 after session logout');
 
     console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---\n`);
-    cleanup();
-    process.exit(failed > 0 ? 1 : 0);
+    await cleanup();
+    server.close(() => {
+      process.exit(failed > 0 ? 1 : 0);
+    });
 
   } catch (err) {
     console.error('Fatal test error:', err);
-    cleanup();
-    process.exit(1);
+    await cleanup();
+    server.close(() => {
+      process.exit(1);
+    });
   }
 }
 

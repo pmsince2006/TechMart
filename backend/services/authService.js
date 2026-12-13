@@ -1,12 +1,19 @@
 /**
- * TechMart — Authentication Service
- * Demonstrates: JWT generation & verification, bcrypt hashing, User Data Access Layer
+ * TechMart — Authentication Service (MongoDB / Mongoose Powered)
+ * Demonstrates: JWT generation & verification, bcrypt hashing, Mongoose User Data Access Layer
+ * 
+ * Strict Security Rules:
+ * - passwordHash is never leaked in API responses or sanitized user objects.
+ * - passwordHash is explicitly retrieved using .select('+passwordHash') only for password verification.
+ * - In-memory revocation set (JWT blacklist) ensures instant session invalidation on logout.
+ * - Preserves existing customId ('usr_...') as application-level user ID across tokens and sessions.
  */
 
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const config = require('../config/environment');
-const { readJsonFile, writeJsonFile } = require('../utils/fileUtils');
+const User = require('../models/User');
 
 const SALT_ROUNDS = 10;
 
@@ -25,79 +32,71 @@ function isTokenRevoked(token) {
 }
 
 /**
- * Loads all users from persistent storage.
- * Normalizes existing records by ensuring default 'role: customer' if omitted.
+ * Loads all users from MongoDB.
+ * Sanitizes all returned user records.
  * @returns {Promise<Array>}
  */
 async function getAllUsers() {
-  const users = await readJsonFile(config.paths.usersFile, []);
-  let needsMigration = false;
-
-  const normalized = users.map(u => {
-    if (!u.role) {
-      needsMigration = true;
-      return { ...u, role: 'customer' };
-    }
-    return u;
-  });
-
-  if (needsMigration) {
-    await writeJsonFile(config.paths.usersFile, normalized);
-  }
-
-  return normalized;
+  const users = await User.find();
+  return users.map(u => sanitizeUser(u));
 }
 
 /**
  * Finds user by normalized email (case-insensitive)
+ * Explicitly includes passwordHash for authentication verification.
  * @param {string} email 
  * @returns {Promise<object|null>}
  */
 async function findUserByEmail(email) {
   if (!email) return null;
-  const users = await getAllUsers();
   const normalized = email.trim().toLowerCase();
-  return users.find(u => u.email.toLowerCase() === normalized) || null;
+  return User.findOne({ email: normalized }).select('+passwordHash');
 }
 
 /**
- * Finds user by ID
+ * Finds user by custom ID or ObjectId
  * @param {string} id 
  * @returns {Promise<object|null>}
  */
 async function findUserById(id) {
   if (!id) return null;
-  const users = await getAllUsers();
-  return users.find(u => u.id === id) || null;
+
+  // 1. Primary lookup by customId (e.g. 'usr_mvqb2pne_pzao1')
+  let user = await User.findOne({ customId: id });
+
+  // 2. Fallback to MongoDB _id if query is a valid 24-hex ObjectId
+  if (!user && mongoose.isValidObjectId(id)) {
+    user = await User.findById(id);
+  }
+
+  return user;
 }
 
 /**
- * Creates a new user record.
- * Generates unique ID, hashes password with bcrypt, and assigns 'customer' role.
+ * Creates a new user record in MongoDB.
+ * Generates unique customId, hashes password with bcrypt, and enforces role.
  * Sensitive password is NEVER persisted in plaintext.
  * @param {object} userData 
- * @returns {Promise<object>} Created user (without passwordHash)
+ * @returns {Promise<object>} Created user (sanitized without passwordHash)
  */
 async function createUser({ name, email, password, role = 'customer' }) {
-  const users = await getAllUsers();
   const normalizedEmail = email.trim().toLowerCase();
 
-  // Enforce customer role on public creation (never allow unverified admin role)
+  // Enforce customer role on public registration (never allow unverified admin role)
   const assignedRole = role === 'admin' ? 'admin' : 'customer';
 
+  // Hash password using bcryptjs with 10 salt rounds
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
 
-  const newUser = {
-    id: 'usr_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7),
+  const customId = 'usr_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+
+  const newUser = await User.create({
+    customId,
     name: name.trim(),
     email: normalizedEmail,
     role: assignedRole,
-    passwordHash: passwordHash,
-    createdAt: new Date().toISOString()
-  };
-
-  users.push(newUser);
-  await writeJsonFile(config.paths.usersFile, users);
+    passwordHash
+  });
 
   return sanitizeUser(newUser);
 }
@@ -109,6 +108,7 @@ async function createUser({ name, email, password, role = 'customer' }) {
  * @returns {Promise<boolean>}
  */
 async function verifyPassword(plainPassword, hash) {
+  if (!plainPassword || !hash) return false;
   return bcrypt.compare(plainPassword, hash);
 }
 
@@ -119,7 +119,7 @@ async function verifyPassword(plainPassword, hash) {
  */
 function generateToken(user) {
   const payload = {
-    id: user.id,
+    id: user.id || user.customId,
     email: user.email,
     name: user.name,
     role: user.role || 'customer'
@@ -140,20 +140,33 @@ function verifyToken(token) {
 }
 
 /**
- * Sanitizes user object to strip passwordHash before returning to clients or loggers.
+ * Sanitizes user object to strip passwordHash, _id, and __v before returning to clients or loggers.
+ * Guarantees 'id' property maps to customId.
  * @param {object} user 
- * @returns {object}
+ * @returns {object|null}
  */
 function sanitizeUser(user) {
   if (!user) return null;
+
+  if (typeof user.toJSON === 'function') {
+    return user.toJSON();
+  }
+
   const safeUser = { ...user };
   delete safeUser.passwordHash;
+  delete safeUser._id;
+  delete safeUser.__v;
+
+  if (safeUser.customId && !safeUser.id) {
+    safeUser.id = safeUser.customId;
+  }
+
   return safeUser;
 }
 
 /**
  * Attaches the authentication token as an HttpOnly cookie to the response.
- * We set both 'techmart_token' and legacy 'techmart_session' for 100% backward compatibility.
+ * Sets both 'techmart_token' and legacy 'techmart_session' for 100% backward compatibility.
  * @param {object} res Express response
  * @param {string} token 
  */

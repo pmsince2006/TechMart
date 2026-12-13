@@ -84,6 +84,13 @@ async function login(req, res, next) {
       });
     }
 
+    if (user.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deactivated. Please contact TechMart support.'
+      });
+    }
+
     const safeUser = authService.sanitizeUser(user);
     const token = authService.generateToken(safeUser);
 

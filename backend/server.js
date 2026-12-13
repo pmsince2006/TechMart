@@ -19,11 +19,18 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 
 const config = require('./config/environment');
+const { connectDB, disconnectDB } = require('./config/database');
 const requestLogger = require('./middleware/loggingMiddleware');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
 const productRoutes = require('./routes/productRoutes');
+const wishlistRoutes = require('./routes/wishlistRoutes');
+const orderRoutes = require('./routes/orderRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
+const warehouseRoutes = require('./routes/warehouseRoutes');
+const deliveryRoutes = require('./routes/deliveryRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const coreDemoRoutes = require('./routes/coreDemoRoutes');
 
 // Initialize Express Application
@@ -54,8 +61,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// JSON Body Parser with safe 1MB payload limit
-app.use(express.json({ limit: '1mb' }));
+// JSON Body Parser with safe 1MB payload limit (captures rawBody for webhook HMAC verification)
+app.use(express.json({
+  limit: '1mb',
+  verify: (req, _res, buf) => {
+    if (buf && buf.length) {
+      req.rawBody = buf;
+    }
+  }
+}));
 
 // URL-encoded body parser
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
@@ -63,9 +77,6 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // Cookie Parser for HttpOnly authentication tokens
 app.use(cookieParser());
 
-// =============================================================
-// 2. Static File Serving (Express Static Middleware)
-// =============================================================
 
 // Serve uploaded product images securely
 app.use('/uploads', express.static(config.paths.uploads));
@@ -117,6 +128,24 @@ app.use('/api/auth', authRoutes);
 // Product & Catalogue Router (/api/products, /api/categories, /api/clothing)
 app.use('/api', productRoutes);
 
+// Wishlist Router (/api/wishlist)
+app.use('/api/wishlist', wishlistRoutes);
+
+// Order Router (/api/orders)
+app.use('/api/orders', orderRoutes);
+
+// Payment Gateway Router (/api/payments)
+app.use('/api/payments', paymentRoutes);
+
+// Admin Warehouse & Inventory Router (/api/warehouses)
+app.use('/api/warehouses', warehouseRoutes);
+
+// Delivery Estimation Router (/api/delivery)
+app.use('/api/delivery', deliveryRoutes);
+
+// Admin Overview & Customer Management Router (/api/admin)
+app.use('/api/admin', adminRoutes);
+
 // Core Node.js Modules Demonstration Router (/api/demo/stream-products, /buffer-demo, /crypto-demo)
 app.use('/api/demo', coreDemoRoutes);
 
@@ -140,25 +169,40 @@ const server = http.createServer(app);
 const PORT = config.port;
 const HOST = config.host;
 
+async function startServer() {
+  try {
+    // Connect to database before accepting incoming traffic
+    await connectDB();
+
+    server.listen(PORT, HOST, () => {
+      console.log('\n======================================================');
+      console.log('  TechMart E-Commerce Server (Express + Node.js HTTP)');
+      console.log(`  Local: http://localhost:${PORT}`);
+      console.log(`  Network: http://127.0.0.1:${PORT}`);
+      console.log(`  Health API: http://localhost:${PORT}/api/health`);
+      console.log(`  Auth API: http://localhost:${PORT}/api/auth/register`);
+      console.log(`  Products API: http://localhost:${PORT}/api/products`);
+      console.log(`  Uploaded Assets: http://localhost:${PORT}/uploads/`);
+      console.log('======================================================\n');
+    });
+  } catch (err) {
+    console.error('[Server Lifecycle Fatal Error] Failed to connect to database. Server aborting:', err.message);
+    process.exit(1);
+  }
+}
+
 if (require.main === module || !process.env.TEST_MODE) {
-  server.listen(PORT, HOST, () => {
-    console.log('\n======================================================');
-    console.log('  TechMart E-Commerce Server (Express + Node.js HTTP)');
-    console.log(`  Local: http://localhost:${PORT}`);
-    console.log(`  Network: http://127.0.0.1:${PORT}`);
-    console.log(`  Health API: http://localhost:${PORT}/api/health`);
-    console.log(`  Auth API: http://localhost:${PORT}/api/auth/register`);
-    console.log(`  Products API: http://localhost:${PORT}/api/products`);
-    console.log(`  Uploaded Assets: http://localhost:${PORT}/uploads/`);
-    console.log('======================================================\n');
-  });
+  startServer();
 }
 
 // Graceful Shutdown
 function gracefulShutdown(signal) {
   console.log(`\n[Server Lifecycle] Received ${signal}. Shutting down gracefully...`);
-  server.close(() => {
+  server.close(async () => {
     console.log('[Server Lifecycle] Closed out remaining active connections.');
+    try {
+      await disconnectDB();
+    } catch {}
     process.exit(0);
   });
 

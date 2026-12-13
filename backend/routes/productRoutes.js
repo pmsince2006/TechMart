@@ -7,7 +7,7 @@ const express = require('express');
 const router = express.Router();
 
 const productController = require('../controllers/productController');
-const { authenticateJWT } = require('../middleware/authMiddleware');
+const { authenticateJWT, optionalAuth } = require('../middleware/authMiddleware');
 const { authorizeRoles } = require('../middleware/roleMiddleware');
 const { uploadProductImage } = require('../middleware/uploadMiddleware');
 const {
@@ -26,8 +26,8 @@ router.get('/clothing', productController.getClothing);
 // Product REST Collection Endpoints
 // -------------------------------------------------------------
 router.route('/products')
-  // GET: Public catalogue listing with search, filtering & pagination
-  .get(validateProductQueryMiddleware, productController.getAllProducts)
+  // GET: Public catalogue listing (optionalAuth enables admin-only includeArchived)
+  .get(optionalAuth, validateProductQueryMiddleware, productController.getAllProducts)
   // POST: Admin only - create new product
   .post(
     authenticateJWT,
@@ -47,12 +47,20 @@ router.post(
   productController.uploadProductImage
 );
 
+// Product Archive / Restore Endpoint (Admin Only)
+router.patch(
+  '/products/:id/archive',
+  authenticateJWT,
+  authorizeRoles('admin'),
+  productController.setProductArchiveState
+);
+
 // -------------------------------------------------------------
 // Product Individual Resource Endpoints
 // -------------------------------------------------------------
 router.route('/products/:id')
-  // GET: Public single product view
-  .get(productController.getProductById)
+  // GET: Public single product view (excludes archived products for non-admins)
+  .get(optionalAuth, productController.getProductById)
   // PUT: Admin only - full product replacement
   .put(
     authenticateJWT,

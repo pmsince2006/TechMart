@@ -20,7 +20,8 @@
     "name": "TechMart Administrator",
     "email": "admin@techmart.in",
     "role": "admin",
-    "passwordHash": "$2b$10$if5duboDmIpW946Yq3m0neuTGyrilwppFIDWVEB/yqicu9a.hw84a",
-    "createdAt": "2026-11-22T17:46:12.367Z"
+    "passwordHash": "$2b$10$Ia.nKScT8qLVrgSn65QAK.kseJYG4/sqG4RrlkD7xj/wO.G1mofQa",
+    "createdAt": "2026-11-22T17:46:12.367Z",
+    "updatedAt": "2026-11-25T09:45:44.524Z"
   }
 ]
