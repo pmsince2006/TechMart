@@ -13,7 +13,6 @@
 
 const Product = require('../models/Product');
 const Order = require('../models/Order');
-const InventoryReservation = require('../models/InventoryReservation');
 const storageService = require('./storageService');
 
 const SAMPLE_CATEGORIES = [
@@ -93,6 +92,8 @@ function sanitizeProduct(product) {
   if (safe.clothingType && !safe.type) {
     safe.type = safe.clothingType;
   }
+  safe.stockQuantity = typeof safe.stockQuantity === 'number' ? safe.stockQuantity : null;
+  safe.inventoryConfigured = safe.stockQuantity !== null;
   delete safe._id;
   delete safe.__v;
   return safe;
@@ -112,14 +113,14 @@ async function getCategories() {
  * @returns {Promise<Array>}
  */
 async function getClothingCatalog() {
-  const products = await Product.find({ catalogType: 'clothing', isArchived: { $ne: true } })
+  const products = await Product.find({ catalogType: 'clothing' })
     .sort({ createdAt: 1, customId: 1 });
   return products.map(p => sanitizeProduct(p));
 }
 
 /**
  * Queries products with multi-criteria filtering, sorting, and pagination
- * Supports catalogType: 'main' | 'clothing' | 'all', inStock filter, and includeArchived for Admin
+ * Supports catalogType: 'main' | 'clothing' | 'all' and inStock filter
  */
 async function queryProducts(options = {}) {
   const {
@@ -131,17 +132,12 @@ async function queryProducts(options = {}) {
     page,
     limit,
     catalogType = 'main',
-    inStock,
-    includeArchived
+    inStock
   } = options;
 
   const filter = {};
   if (catalogType && catalogType !== 'all') {
     filter.catalogType = catalogType;
-  }
-
-  if (includeArchived !== true && includeArchived !== 'true') {
-    filter.isArchived = { $ne: true };
   }
 
   if (inStock === true || inStock === 'true') {
@@ -248,13 +244,9 @@ async function queryProducts(options = {}) {
  * @param {string} id 
  * @returns {Promise<object|null>}
  */
-async function getProductById(id, { includeArchived = false } = {}) {
+async function getProductById(id) {
   if (!id) return null;
-  const query = { customId: id };
-  if (includeArchived !== true && includeArchived !== 'true') {
-    query.isArchived = { $ne: true };
-  }
-  const product = await Product.findOne(query);
+  const product = await Product.findOne({ customId: id });
   return product ? sanitizeProduct(product) : null;
 }
 
@@ -267,6 +259,11 @@ async function getProductById(id, { includeArchived = false } = {}) {
 async function createProduct(productData) {
   const newCustomId = productData.id || productData.customId || `prod-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
   const catalogType = productData.catalogType || 'main';
+  const hasNumericStock = typeof productData.stockQuantity === 'number' && !Number.isNaN(productData.stockQuantity);
+  const stockQuantity = hasNumericStock ? Math.max(0, Math.trunc(productData.stockQuantity)) : null;
+  const inStock = hasNumericStock
+    ? stockQuantity > 0
+    : (productData.inStock !== undefined ? Boolean(productData.inStock) : true);
 
   const newProduct = await Product.create({
     customId: newCustomId,
@@ -280,19 +277,13 @@ async function createProduct(productData) {
     rating: productData.rating !== undefined ? Number(productData.rating) : 5.0,
     reviewsCount: productData.reviewsCount !== undefined ? Number(productData.reviewsCount) : 0,
     badge: productData.badge || null,
-    inStock: productData.inStock !== undefined ? Boolean(productData.inStock) : true,
+    inStock,
+    stockQuantity,
     image: productData.image ? productData.image.trim() : 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=800&q=80',
     description: productData.description ? productData.description.trim() : '',
     department: productData.department || null,
     clothingType: productData.clothingType || productData.type || null,
-    sizes: Array.isArray(productData.sizes) ? productData.sizes : undefined,
-    warehouseInventory: Array.isArray(productData.warehouseInventory)
-      ? productData.warehouseInventory.map(w => ({
-        warehouseId: String(w.warehouseId).trim(),
-        available: Math.max(0, parseInt(w.available, 10) || 0),
-        reserved: 0
-      }))
-      : []
+    sizes: Array.isArray(productData.sizes) ? productData.sizes : undefined
   });
 
   return sanitizeProduct(newProduct);
@@ -327,8 +318,18 @@ async function updateProduct(id, updateData) {
     product.reviewsCount = Number(updateData.reviewsCount);
   }
   if (updateData.badge !== undefined) product.badge = updateData.badge || null;
-  if (updateData.inStock !== undefined) product.inStock = Boolean(updateData.inStock);
-  if (updateData.isArchived !== undefined) product.isArchived = Boolean(updateData.isArchived);
+  if (updateData.stockQuantity !== undefined) {
+    if (updateData.stockQuantity === null || updateData.stockQuantity === '') {
+      product.stockQuantity = null;
+    } else {
+      const qty = Math.max(0, Math.trunc(Number(updateData.stockQuantity)));
+      product.stockQuantity = qty;
+      product.inStock = qty > 0;
+    }
+  }
+  if (updateData.inStock !== undefined && (product.stockQuantity === null || updateData.stockQuantity === null || updateData.stockQuantity === '')) {
+    product.inStock = Boolean(updateData.inStock);
+  }
   if (updateData.image !== undefined && updateData.image) product.image = updateData.image;
   if (updateData.description !== undefined) product.description = updateData.description.trim();
   if (updateData.department !== undefined) product.department = updateData.department || null;
@@ -336,27 +337,6 @@ async function updateProduct(id, updateData) {
     product.clothingType = updateData.clothingType || updateData.type || null;
   }
   if (updateData.sizes !== undefined) product.sizes = Array.isArray(updateData.sizes) ? updateData.sizes : undefined;
-  if (Array.isArray(updateData.warehouseInventory)) {
-    const existingReserved = new Map(
-      (product.warehouseInventory || []).map(w => [w.warehouseId, Number(w.reserved) || 0])
-    );
-    const seenWh = new Set();
-    const mergedInventory = updateData.warehouseInventory.map(w => {
-      const whId = String(w.warehouseId).trim();
-      seenWh.add(whId);
-      return {
-        warehouseId: whId,
-        available: Math.max(0, parseInt(w.available, 10) || 0),
-        reserved: existingReserved.get(whId) || 0
-      };
-    });
-    for (const [whId, reservedCount] of existingReserved.entries()) {
-      if (!seenWh.has(whId) && reservedCount > 0) {
-        mergedInventory.push({ warehouseId: whId, available: 0, reserved: reservedCount });
-      }
-    }
-    product.warehouseInventory = mergedInventory;
-  }
 
   await product.save();
   return sanitizeProduct(product);
@@ -373,10 +353,10 @@ async function patchProduct(id, patchData) {
 }
 
 /**
- * Deletes a product by customId, OR safely archives it if referenced by historical orders or reservations.
- * Never corrupts historical order snapshots or active inventory reservations.
+ * Permanently deletes a product by customId.
+ * Rejects deletion with 409 Conflict if the product is referenced by existing historical orders.
  * @param {string} id
- * @returns {Promise<{ product: object, archived: boolean, reason?: string } | null>}
+ * @returns {Promise<object|null>}
  */
 async function deleteProduct(id) {
   if (!id) return null;
@@ -384,22 +364,13 @@ async function deleteProduct(id) {
   const product = await Product.findOne({ customId: cleanId });
   if (!product) return null;
 
-  const [hasOrders, hasReservations] = await Promise.all([
-    Order.exists({ 'items.productId': cleanId }),
-    InventoryReservation.exists({ 'items.productId': cleanId, status: { $in: ['active', 'committed'] } })
-  ]);
-
-  if (hasOrders || hasReservations) {
-    product.isArchived = true;
-    product.inStock = false;
-    await product.save();
-    return {
-      product: sanitizeProduct(product),
-      archived: true,
-      reason: hasReservations
-        ? 'Product has active or committed inventory reservations and was archived instead of permanently deleted.'
-        : 'Product is referenced by historical orders and was safely archived to preserve order snapshots.'
-    };
+  const hasOrders = await Order.exists({ 'items.productId': cleanId });
+  if (hasOrders) {
+    const err = new Error(
+      `Cannot delete product '${product.name}' because it is referenced by existing orders. Set its stock to 0 (Out of Stock) instead.`
+    );
+    err.status = 409;
+    throw err;
   }
 
   const deleted = await Product.findOneAndDelete({ customId: cleanId });
@@ -410,30 +381,7 @@ async function deleteProduct(id) {
     await storageService.deleteFile(deleted.image);
   }
 
-  return {
-    product: sanitizeProduct(deleted),
-    archived: false
-  };
-}
-
-/**
- * Explicitly archives or restores a product
- */
-async function setProductArchiveState(id, isArchived) {
-  if (!id) return null;
-  const product = await Product.findOne({ customId: String(id).trim() });
-  if (!product) return null;
-
-  product.isArchived = Boolean(isArchived);
-  if (product.isArchived) {
-    product.inStock = false;
-  } else if (Array.isArray(product.warehouseInventory) && product.warehouseInventory.length > 0) {
-    product.inStock = product.warehouseInventory.some(w => Number(w.available) > 0);
-  } else {
-    product.inStock = true;
-  }
-  await product.save();
-  return sanitizeProduct(product);
+  return sanitizeProduct(deleted);
 }
 
 /**
@@ -468,6 +416,5 @@ module.exports = {
   updateProduct,
   patchProduct,
   deleteProduct,
-  setProductArchiveState,
   updateProductImage
 };

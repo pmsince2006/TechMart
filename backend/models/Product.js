@@ -9,29 +9,6 @@
 
 const mongoose = require('mongoose');
 
-const warehouseInventorySchema = new mongoose.Schema(
-  {
-    warehouseId: {
-      type: String,
-      required: [true, 'Warehouse ID is required'],
-      trim: true
-    },
-    available: {
-      type: Number,
-      required: [true, 'Available quantity is required'],
-      min: [0, 'Available stock cannot be negative'],
-      default: 0
-    },
-    reserved: {
-      type: Number,
-      required: [true, 'Reserved quantity is required'],
-      min: [0, 'Reserved stock cannot be negative'],
-      default: 0
-    }
-  },
-  { _id: false }
-);
-
 const productSchema = new mongoose.Schema(
   {
     customId: {
@@ -106,10 +83,10 @@ const productSchema = new mongoose.Schema(
       default: true,
       index: true
     },
-    isArchived: {
-      type: Boolean,
-      default: false,
-      index: true
+    stockQuantity: {
+      type: Number,
+      default: null,
+      min: [0, 'Stock quantity cannot be negative']
     },
     image: {
       type: String,
@@ -142,14 +119,6 @@ const productSchema = new mongoose.Schema(
     sizes: {
       type: [String],
       default: undefined
-    },
-
-    // -------------------------------------------------------------
-    // Multi-Warehouse Stock Quantities
-    // -------------------------------------------------------------
-    warehouseInventory: {
-      type: [warehouseInventorySchema],
-      default: []
     }
   },
   {
@@ -163,13 +132,8 @@ const productSchema = new mongoose.Schema(
         if (ret.clothingType && !ret.type) {
           ret.type = ret.clothingType;
         }
-        if (Array.isArray(ret.warehouseInventory) && ret.warehouseInventory.length > 0) {
-          ret.totalAvailableStock = ret.warehouseInventory.reduce((sum, w) => sum + (Number(w.available) || 0), 0);
-          ret.totalReservedStock = ret.warehouseInventory.reduce((sum, w) => sum + (Number(w.reserved) || 0), 0);
-          ret.inventoryConfigured = true;
-        } else {
-          ret.inventoryConfigured = false;
-        }
+        ret.stockQuantity = typeof ret.stockQuantity === 'number' ? ret.stockQuantity : null;
+        ret.inventoryConfigured = ret.stockQuantity !== null;
         delete ret._id;
         delete ret.__v;
         return ret;
@@ -182,13 +146,8 @@ const productSchema = new mongoose.Schema(
         if (ret.clothingType && !ret.type) {
           ret.type = ret.clothingType;
         }
-        if (Array.isArray(ret.warehouseInventory) && ret.warehouseInventory.length > 0) {
-          ret.totalAvailableStock = ret.warehouseInventory.reduce((sum, w) => sum + (Number(w.available) || 0), 0);
-          ret.totalReservedStock = ret.warehouseInventory.reduce((sum, w) => sum + (Number(w.reserved) || 0), 0);
-          ret.inventoryConfigured = true;
-        } else {
-          ret.inventoryConfigured = false;
-        }
+        ret.stockQuantity = typeof ret.stockQuantity === 'number' ? ret.stockQuantity : null;
+        ret.inventoryConfigured = ret.stockQuantity !== null;
         delete ret._id;
         delete ret.__v;
         return ret;
@@ -237,15 +196,10 @@ productSchema.index(
   }
 );
 
-// 4. Index for warehouse inventory lookup
-productSchema.index({ 'warehouseInventory.warehouseId': 1 });
-
-// Derive inStock automatically whenever warehouseInventory entries are configured or archived
+// Derive inStock automatically whenever global stockQuantity is configured
 productSchema.pre('save', function () {
-  if (this.isArchived) {
-    this.inStock = false;
-  } else if (Array.isArray(this.warehouseInventory) && this.warehouseInventory.length > 0) {
-    this.inStock = this.warehouseInventory.some((entry) => Number(entry.available) > 0);
+  if (typeof this.stockQuantity === 'number' && !Number.isNaN(this.stockQuantity)) {
+    this.inStock = this.stockQuantity > 0;
   }
 });
 

@@ -28,8 +28,6 @@ const productRoutes = require('./routes/productRoutes');
 const wishlistRoutes = require('./routes/wishlistRoutes');
 const orderRoutes = require('./routes/orderRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
-const warehouseRoutes = require('./routes/warehouseRoutes');
-const deliveryRoutes = require('./routes/deliveryRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const coreDemoRoutes = require('./routes/coreDemoRoutes');
 
@@ -137,13 +135,7 @@ app.use('/api/orders', orderRoutes);
 // Payment Gateway Router (/api/payments)
 app.use('/api/payments', paymentRoutes);
 
-// Admin Warehouse & Inventory Router (/api/warehouses)
-app.use('/api/warehouses', warehouseRoutes);
-
-// Delivery Estimation Router (/api/delivery)
-app.use('/api/delivery', deliveryRoutes);
-
-// Admin Overview & Customer Management Router (/api/admin)
+// Admin Overview, Global Inventory & Customer Management Router (/api/admin)
 app.use('/api/admin', adminRoutes);
 
 // Core Node.js Modules Demonstration Router (/api/demo/stream-products, /buffer-demo, /crypto-demo)

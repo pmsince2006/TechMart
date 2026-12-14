@@ -82,32 +82,6 @@ const config = {
     get isTestMode() {
       return !this.keyId || this.keyId.startsWith('rzp_test_');
     }
-  },
-
-  // Google Maps Platform (Backend-only API Key)
-  googleMaps: {
-    get apiKey() {
-      return (process.env.GOOGLE_MAPS_API_KEY || '').trim();
-    },
-    get isConfigured() {
-      return Boolean(this.apiKey);
-    },
-    timeoutMs: parseInt(process.env.GOOGLE_MAPS_TIMEOUT_MS, 10) || 6000
-  },
-
-  // Configurable Delivery Estimation Model
-  delivery: {
-    get courierTransitModelConfigured() {
-      return process.env.COURIER_TRANSIT_MODEL_CONFIGURED === 'true';
-    },
-    sortingBufferHours: parseFloat(process.env.COURIER_SORTING_BUFFER_HOURS) || 12,
-    lastMileBufferHours: parseFloat(process.env.COURIER_LAST_MILE_BUFFER_HOURS) || 12,
-    maxDrivingHoursPerDay: parseFloat(process.env.COURIER_MAX_DRIVING_HOURS_PER_DAY) || 8,
-    workingDays: [1, 2, 3, 4, 5, 6], // Mon-Sat (0 = Sunday non-working)
-    get holidays() {
-      const raw = process.env.DELIVERY_HOLIDAYS || '';
-      return raw.split(',').map(s => s.trim()).filter(Boolean);
-    }
   }
 };
 

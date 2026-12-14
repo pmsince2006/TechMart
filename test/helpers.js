@@ -59,18 +59,12 @@ async function seedTestDatabase() {
   const User = require('../backend/models/User');
   const Product = require('../backend/models/Product');
   const Order = require('../backend/models/Order');
-  const Warehouse = require('../backend/models/Warehouse');
-  const InventoryReservation = require('../backend/models/InventoryReservation');
   const WebhookEvent = require('../backend/models/WebhookEvent');
-  const GeocodeCache = require('../backend/models/GeocodeCache');
 
   await User.deleteMany({});
   await Product.deleteMany({});
   await Order.deleteMany({});
-  await Warehouse.deleteMany({});
-  await InventoryReservation.deleteMany({});
   await WebhookEvent.deleteMany({});
-  await GeocodeCache.deleteMany({});
 
   const mainProductsRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'data', 'products.json'), 'utf8'));
   const clothingRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'frontend', 'data', 'clothing.json'), 'utf8'));
@@ -125,17 +119,11 @@ async function cleanTestDatabase() {
     const User = require('../backend/models/User');
     const Product = require('../backend/models/Product');
     const Order = require('../backend/models/Order');
-    const Warehouse = require('../backend/models/Warehouse');
-    const InventoryReservation = require('../backend/models/InventoryReservation');
     const WebhookEvent = require('../backend/models/WebhookEvent');
-    const GeocodeCache = require('../backend/models/GeocodeCache');
     await User.deleteMany({});
     await Product.deleteMany({});
     await Order.deleteMany({});
-    await Warehouse.deleteMany({});
-    await InventoryReservation.deleteMany({});
     await WebhookEvent.deleteMany({});
-    await GeocodeCache.deleteMany({});
   }
 }
 

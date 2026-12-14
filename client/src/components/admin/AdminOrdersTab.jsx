@@ -256,31 +256,6 @@ export default function AdminOrdersTab() {
             </div>
 
             <div style={{ backgroundColor: '#FFF', padding: '0.85rem', borderRadius: '4px', border: '1px solid #E8E8E6' }}>
-              <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Warehouse & Delivery</strong>
-              {selectedOrder.warehouseAllocation ? (
-                <>
-                  <div>Hub: <strong>{selectedOrder.warehouseAllocation.city}</strong> ({selectedOrder.warehouseAllocation.warehouseId})</div>
-                  <div>
-                    Distance:{' '}
-                    {selectedOrder.warehouseAllocation.distanceKm != null
-                      ? `${selectedOrder.warehouseAllocation.distanceKm} km (road route)`
-                      : selectedOrder.warehouseAllocation.indicativeDistanceKm != null
-                        ? `~${selectedOrder.warehouseAllocation.indicativeDistanceKm} km (city-level Haversine estimate)`
-                        : 'Fallback / Unconfigured'}
-                  </div>
-                  <div>Window: {selectedOrder.warehouseAllocation.estimatedDeliveryWindow || '—'}</div>
-                </>
-              ) : (
-                <div style={{ color: '#666' }}>Legacy unallocated order</div>
-              )}
-              {selectedOrder.reservationId && (
-                <div style={{ marginTop: '0.35rem', fontFamily: 'monospace', fontSize: '0.74rem' }}>
-                  Reservation: {selectedOrder.reservationId}
-                </div>
-              )}
-            </div>
-
-            <div style={{ backgroundColor: '#FFF', padding: '0.85rem', borderRadius: '4px', border: '1px solid #E8E8E6' }}>
               <strong style={{ display: 'block', marginBottom: '0.35rem' }}>Payment & Totals</strong>
               <div>Provider: <strong style={{ textTransform: 'uppercase' }}>{selectedOrder.paymentProvider || 'cod'}</strong></div>
               <div>Payment Status: <strong style={{ textTransform: 'capitalize' }}>{(selectedOrder.paymentStatus || '').replace('_', ' ')}</strong></div>
@@ -320,7 +295,6 @@ export default function AdminOrdersTab() {
                 <th style={{ padding: '0.65rem 0.75rem' }}>Customer</th>
                 <th style={{ padding: '0.65rem 0.75rem' }}>Total</th>
                 <th style={{ padding: '0.65rem 0.75rem' }}>Payment</th>
-                <th style={{ padding: '0.65rem 0.75rem' }}>Warehouse</th>
                 <th style={{ padding: '0.65rem 0.75rem' }}>Order Status</th>
                 <th style={{ padding: '0.65rem 0.75rem' }}>Actions</th>
               </tr>
@@ -359,16 +333,6 @@ export default function AdminOrdersTab() {
                       </div>
                       {ord.razorpayPaymentId && (
                         <div style={{ fontSize: '0.68rem', fontFamily: 'monospace', color: '#666' }}>{ord.razorpayPaymentId}</div>
-                      )}
-                    </td>
-                    <td style={{ padding: '0.6rem 0.75rem' }}>
-                      {ord.warehouseAllocation ? (
-                        <div>
-                          <strong>{ord.warehouseAllocation.city}</strong>
-                          <div style={{ fontSize: '0.7rem', color: '#666' }}>{ord.warehouseAllocation.warehouseId}</div>
-                        </div>
-                      ) : (
-                        <span style={{ color: '#999' }}>Legacy</span>
                       )}
                     </td>
                     <td style={{ padding: '0.6rem 0.75rem', fontWeight: 700, textTransform: 'capitalize' }}>

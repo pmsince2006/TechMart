@@ -432,33 +432,6 @@ export default function OrderDetails() {
             </div>
           </div>
 
-          {/* Delivery & Warehouse Snapshot */}
-          {order.warehouseAllocation && (
-            <div style={{
-              backgroundColor: '#FFFFFF',
-              border: '1px solid #E8E8E6',
-              borderRadius: '8px',
-              padding: '1.5rem'
-            }}>
-              <h2 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 1rem', color: '#0F0F0F', borderBottom: '1px solid #E8E8E6', paddingBottom: '0.75rem' }}>
-                Warehouse & Delivery Estimate
-              </h2>
-              <div style={{ fontSize: '0.88rem', color: '#333', lineHeight: 1.7 }}>
-                <div><strong>Fulfillment Center:</strong> {order.warehouseAllocation.city} ({order.warehouseAllocation.warehouseName})</div>
-                {order.warehouseAllocation.distanceKm != null ? (
-                  <div><strong>Estimated Route Distance:</strong> {order.warehouseAllocation.distanceKm} km</div>
-                ) : order.warehouseAllocation.indicativeDistanceKm != null ? (
-                  <div><strong>Estimated City Distance:</strong> ~{order.warehouseAllocation.indicativeDistanceKm} km (Haversine estimate)</div>
-                ) : null}
-                {order.warehouseAllocation.estimatedDeliveryWindow && (
-                  <div style={{ color: '#166534', fontWeight: 700, marginTop: '0.25rem' }}>
-                    {order.warehouseAllocation.estimatedDeliveryWindow}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
           {/* Delivery Address */}
           <div style={{
             backgroundColor: '#FFFFFF',

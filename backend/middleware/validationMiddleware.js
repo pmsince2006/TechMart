@@ -61,38 +61,21 @@ function validateLoginMiddleware(req, res, next) {
 }
 
 /**
- * Validates optional warehouseInventory array payload on product create/update
- */
-function validateWarehouseInventoryArray(warehouseInventory, errors) {
-  if (warehouseInventory === undefined) return;
-  if (!Array.isArray(warehouseInventory)) {
-    errors.push('warehouseInventory must be an array of { warehouseId, available } objects.');
-    return;
-  }
-  const seen = new Set();
-  for (const entry of warehouseInventory) {
-    if (!entry || typeof entry.warehouseId !== 'string' || !entry.warehouseId.trim()) {
-      errors.push('Each warehouseInventory entry must specify a valid warehouseId.');
-      break;
-    }
-    const whId = entry.warehouseId.trim();
-    if (seen.has(whId)) {
-      errors.push(`Duplicate warehouseId '${whId}' in warehouseInventory.`);
-      break;
-    }
-    seen.add(whId);
-    const avail = Number(entry.available);
-    if (isNaN(avail) || avail < 0 || !Number.isInteger(avail)) {
-      errors.push(`Inventory available quantity for '${whId}' must be a non-negative integer.`);
-      break;
-    }
-  }
-}
-
-/**
- * Validates optional catalogType, apparel fields, numeric prices, ratings and warehouse inventory
+ * Validates optional catalogType, apparel fields, numeric prices, ratings and global stock quantity
  */
 function validateOptionalProductFields(body, errors, isCreate = false) {
+  if (body.stockQuantity !== undefined) {
+    if (body.stockQuantity === null || body.stockQuantity === '') {
+      body.stockQuantity = null;
+    } else {
+      const qty = Number(body.stockQuantity);
+      if (!Number.isInteger(qty) || qty < 0) {
+        errors.push('Stock quantity must be a non-negative integer.');
+      } else {
+        body.stockQuantity = qty;
+      }
+    }
+  }
   if (body.originalPrice !== undefined && body.originalPrice !== null && body.originalPrice !== '') {
     const orig = Number(body.originalPrice);
     if (isNaN(orig) || orig < 0) {
@@ -161,7 +144,7 @@ function validateOptionalProductFields(body, errors, isCreate = false) {
  * Middleware: validates product creation payloads
  */
 function validateProductCreateMiddleware(req, res, next) {
-  const { name, price, category, warehouseInventory } = req.body;
+  const { name, price, category } = req.body;
   const errors = [];
 
   if (!name || typeof name !== 'string' || name.trim().length < 2) {
@@ -177,7 +160,6 @@ function validateProductCreateMiddleware(req, res, next) {
     errors.push('Category is required and must be at least 2 characters.');
   }
 
-  validateWarehouseInventoryArray(warehouseInventory, errors);
   validateOptionalProductFields(req.body, errors, true);
 
   if (errors.length > 0) {
@@ -237,7 +219,6 @@ function validateProductUpdateMiddleware(req, res, next) {
     req.body.subcategory = sanitizeString(req.body.subcategory);
   }
 
-  validateWarehouseInventoryArray(req.body.warehouseInventory, errors);
   validateOptionalProductFields(req.body, errors, false);
 
   if (errors.length > 0) {

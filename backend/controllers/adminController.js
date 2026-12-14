@@ -76,8 +76,47 @@ async function updateCustomerStatus(req, res, next) {
   }
 }
 
+async function getInventory(req, res, next) {
+  try {
+    const result = await adminService.getGlobalInventory({
+      search: req.query.search,
+      status: req.query.status
+    });
+    return res.status(200).json({
+      success: true,
+      ...result
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function updateInventoryStock(req, res, next) {
+  try {
+    const product = await adminService.updateProductGlobalStock(
+      req.params.id,
+      req.body?.stockQuantity
+    );
+    return res.status(200).json({
+      success: true,
+      message: `Global stock for '${product.name}' updated to ${product.stockQuantity}.`,
+      product
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({
+        success: false,
+        message: err.message
+      });
+    }
+    next(err);
+  }
+}
+
 module.exports = {
   getOverview,
+  getInventory,
+  updateInventoryStock,
   listCustomers,
   getCustomerById,
   updateCustomerStatus

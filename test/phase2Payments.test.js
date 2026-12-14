@@ -10,12 +10,10 @@ const crypto = require('crypto');
 const { request } = require('./helpers');
 const Product = require('../backend/models/Product');
 const Order = require('../backend/models/Order');
-const Warehouse = require('../backend/models/Warehouse');
-const InventoryReservation = require('../backend/models/InventoryReservation');
 const paymentService = require('../backend/services/paymentService');
 
 async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
-  console.log('\n--- 14. Testing Phase 2 Checkout & Payment End-to-End Integrity ---');
+  console.log('\n--- 13. Testing Phase 2 Checkout & Payment End-to-End Integrity ---');
 
   const prevKeyId = process.env.RAZORPAY_KEY_ID;
   const prevKeySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -31,24 +29,6 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
     country: 'India'
   };
 
-  // Ensure wh_delhi active + clean test product
-  await Warehouse.findOneAndUpdate(
-    { warehouseId: 'wh_delhi' },
-    {
-      $set: {
-        warehouseId: 'wh_delhi',
-        warehouseName: 'TechMart Delhi Hub',
-        city: 'Delhi',
-        state: 'Delhi',
-        country: 'India',
-        fullAddress: 'Delhi Hub Test Address',
-        isActive: true,
-        processingTimeHours: 12
-      }
-    },
-    { upsert: true }
-  );
-
   await Product.findOneAndUpdate(
     { customId: 'prod-p2-test' },
     {
@@ -57,10 +37,9 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
         name: 'Phase 2 Studio DAC',
         category: 'Electronics',
         price: 2000, // < 3000 -> ₹150 shipping
+        stockQuantity: 5,
         inStock: true,
-        isArchived: false,
-        image: '/images/products/p2-test.jpg',
-        warehouseInventory: [{ warehouseId: 'wh_delhi', available: 5, reserved: 0 }]
+        image: '/images/products/p2-test.jpg'
       }
     },
     { upsert: true, new: true }
@@ -170,13 +149,13 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
     reason: 'Dismissed modal'
   });
   let prodSnap = await Product.findOne({ customId: 'prod-p2-test' });
-  // Started at 5, COD took 1 -> 4, online took 2 -> 2 reserved, fail released -> 4 available & 0 reserved
+  // Started at 5, COD took 1 -> 4, online took 2 -> 2, fail released -> 4 stockQuantity
   assert(
-    prodSnap.warehouseInventory[0].available === 4 && prodSnap.warehouseInventory[0].reserved === 0,
-    'Payment failure returns 2 reserved units back to available stock'
+    prodSnap.stockQuantity === 4,
+    'Payment failure returns 2 units back to global stockQuantity (2 -> 4)'
   );
 
-  // Replay exact same idempotencyKey -> must reuse same orderId AND re-reserve 2 units cleanly
+  // Replay exact same idempotencyKey -> must reuse same orderId AND re-deduct 2 units cleanly
   const replayRetry = await request({ path: '/api/payments/create-order', method: 'POST', headers: { Cookie: customerCookie } }, {
     items: [{ productId: 'prod-p2-test', quantity: 2 }],
     shippingAddress: validAddress,
@@ -186,9 +165,8 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
   assert(
     replayRetry.statusCode === 201 &&
     replayRetry.body.orderId === online1.body.orderId &&
-    prodSnap.warehouseInventory[0].available === 2 &&
-    prodSnap.warehouseInventory[0].reserved === 2,
-    'Idempotent replay on failed online order re-reserves stock cleanly on existing orderId'
+    prodSnap.stockQuantity === 2,
+    'Idempotent replay on failed online order re-deducts global stock cleanly on existing orderId (4 -> 2)'
   );
 
   // Complete verification cleanly
@@ -205,9 +183,8 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
   assert(
     verifyOk.statusCode === 200 &&
     verifyOk.body.order.paymentStatus === 'paid' &&
-    prodSnap.warehouseInventory[0].available === 2 &&
-    prodSnap.warehouseInventory[0].reserved === 0,
-    'Payment verification commits reservation cleanly (available=2, reserved=0)'
+    prodSnap.stockQuantity === 2,
+    'Payment verification confirms paid status without double-deducting stock (stockQuantity=2)'
   );
 
   // Customer cannot trigger admin refund (403)
@@ -348,7 +325,6 @@ async function runPhase2PaymentTests(assert, { adminCookie, customerCookie }) {
   );
 
   // Clean up Phase 2 test docs & restore env
-  await InventoryReservation.deleteMany({ orderId: { $in: [codId, online1.body.orderId, cancInit.body.orderId] } });
   await Product.deleteOne({ customId: 'prod-p2-test' });
   paymentService.setTestRazorpayClient(null);
   if (prevKeyId === undefined) delete process.env.RAZORPAY_KEY_ID; else process.env.RAZORPAY_KEY_ID = prevKeyId;

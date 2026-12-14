@@ -46,7 +46,7 @@ async function getUserOrders(req, res, next) {
   try {
     const userId = req.user.id;
     const role = req.user.role || 'customer';
-    const { page, limit, all, paymentStatus, orderStatus, paymentProvider, warehouseId, search, startDate, endDate } = req.query;
+    const { page, limit, all, paymentStatus, orderStatus, paymentProvider, search, startDate, endDate } = req.query;
 
     const result = await orderService.getUserOrders({
       userId,
@@ -57,7 +57,6 @@ async function getUserOrders(req, res, next) {
       paymentStatus,
       orderStatus,
       paymentProvider,
-      warehouseId,
       search,
       startDate,
       endDate

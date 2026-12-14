@@ -84,8 +84,8 @@ async function addToWishlist(userCustomId, productId) {
 
   const cleanProductId = productId.trim();
 
-  // Validate product existence and ensure archived products cannot be wishlisted
-  const product = await Product.findOne({ customId: cleanProductId, isArchived: { $ne: true } });
+  // Validate product existence
+  const product = await Product.findOne({ customId: cleanProductId });
   if (!product) {
     const err = new Error(`Product with ID '${cleanProductId}' not found.`);
     err.status = 404;

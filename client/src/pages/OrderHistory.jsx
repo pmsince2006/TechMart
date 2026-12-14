@@ -242,18 +242,6 @@ export default function OrderHistory() {
                   }}>
                     {order.paymentProvider === 'razorpay' ? 'Razorpay' : 'COD'} • {(order.paymentStatus || 'awaiting_payment').replace('_', ' ')}
                   </span>
-                  {order.warehouseAllocation?.city && (
-                    <span style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      padding: '0.2rem 0.6rem',
-                      borderRadius: '12px',
-                      backgroundColor: '#F3F4F6',
-                      color: '#374151'
-                    }}>
-                      Hub: {order.warehouseAllocation.city}
-                    </span>
-                  )}
                 </div>
               </div>
 
@@ -300,11 +288,6 @@ export default function OrderHistory() {
                   <div style={{ textAlign: 'right', fontSize: '0.8rem', color: '#666' }}>
                     <div>Subtotal: <strong>{formatINR(order.subtotal)}</strong></div>
                     <div>Delivery: <strong style={{ color: order.shippingCharge === 0 ? '#15803D' : '#111' }}>{order.shippingCharge === 0 ? 'FREE' : formatINR(order.shippingCharge)}</strong></div>
-                    {order.warehouseAllocation?.estimatedDeliveryWindow && (
-                      <div style={{ fontSize: '0.74rem', color: '#166534', marginTop: '0.2rem' }}>
-                        {order.warehouseAllocation.estimatedDeliveryWindow}
-                      </div>
-                    )}
                   </div>
                   <Link
                     to={`/orders/${order.orderId}`}

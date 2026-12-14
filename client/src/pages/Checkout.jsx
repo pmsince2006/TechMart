@@ -6,11 +6,6 @@ import { useAuth } from '../hooks/useAuth.js';
 
 const FREE_SHIPPING_THRESHOLD = 3000;
 const FLAT_SHIPPING_FEE = 150;
-const SUPPORTED_DELIVERY_CITIES = [
-  'Delhi', 'Mumbai', 'Hyderabad', 'Kolkata', 'Bengaluru', 'Chennai', 'Pune',
-  'Ahmedabad', 'Jaipur', 'Lucknow', 'Chandigarh', 'Kochi', 'Bhopal', 'Indore',
-  'Patna', 'Bhubaneswar', 'Guwahati', 'Nagpur', 'Surat', 'Noida', 'Gurugram'
-];
 
 /**
  * Dynamically loads Razorpay Checkout SDK script once on demand
@@ -58,7 +53,6 @@ function getPaymentStatusBadge(order) {
  * TechMart — Checkout & Order Confirmation Page
  * Integrates:
  * - Controlled shipping address with Indian PIN code validation
- * - Explicit Google Maps + Warehouse delivery estimation ("Check delivery estimate")
  * - Dual payment options: Razorpay Test Mode Checkout & Pay on Delivery (COD)
  * - Payment failure handling, retry without duplicate orders, and status refresh
  */
@@ -81,12 +75,6 @@ export default function Checkout() {
   const [formErrors, setFormErrors] = useState({});
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [paymentConfig, setPaymentConfig] = useState({ razorpayEnabled: false, mode: 'test', codEnabled: true });
-
-  // Delivery Estimate State
-  const [deliveryEstimate, setDeliveryEstimate] = useState(null);
-  const [estimateLoading, setEstimateLoading] = useState(false);
-  const [estimateError, setEstimateError] = useState(null);
-  const [estimateStale, setEstimateStale] = useState(false);
 
   // Submission & Recovery State
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,12 +119,9 @@ export default function Checkout() {
     return activeIdempotencyKeyRef.current;
   };
 
-  // Mark delivery estimate stale & reset idempotency key when cart items change
+  // Reset idempotency key when cart items change
   useEffect(() => {
     activeIdempotencyKeyRef.current = null;
-    if (deliveryEstimate) {
-      setEstimateStale(true);
-    }
   }, [items]);
 
   const estimatedSubtotal = totalPrice;
@@ -150,9 +135,6 @@ export default function Checkout() {
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (formErrors[name]) {
       setFormErrors((prev) => ({ ...prev, [name]: null }));
-    }
-    if (deliveryEstimate && ['addressLine1', 'addressLine2', 'city', 'state', 'postalCode', 'country'].includes(name)) {
-      setEstimateStale(true);
     }
   };
 
@@ -201,30 +183,6 @@ export default function Checkout() {
     },
     ...(includeIdempotency ? { idempotencyKey: getOrGenerateIdempotencyKey() } : {})
   });
-
-  // Explicit "Check delivery estimate" action (never runs on keystroke)
-  const handleCheckDeliveryEstimate = async () => {
-    setEstimateError(null);
-    if (!validateAddressFields({ requirePersonal: false })) {
-      return;
-    }
-    if (items.length === 0) {
-      setEstimateError('Your shopping bag is empty.');
-      return;
-    }
-
-    setEstimateLoading(true);
-    try {
-      const response = await api.post('/api/delivery/estimate', buildPayload(false));
-      setDeliveryEstimate(response);
-      setEstimateStale(false);
-    } catch (err) {
-      setDeliveryEstimate(null);
-      setEstimateError(err.message || 'Could not calculate delivery estimate.');
-    } finally {
-      setEstimateLoading(false);
-    }
-  };
 
   // Opens Razorpay Checkout modal for a created/retried backend Razorpay order
   const launchRazorpayCheckout = async ({ keyId, orderId, razorpayOrderId, amount, currency }) => {
@@ -504,33 +462,6 @@ export default function Checkout() {
               )}
             </div>
           </div>
-
-          {/* Warehouse Allocation & Delivery Window Snapshot */}
-          {confirmedOrder.warehouseAllocation && (
-            <div style={{
-              backgroundColor: '#F0FDF4',
-              border: '1px solid #BBF7D0',
-              borderRadius: '6px',
-              padding: '1rem 1.25rem',
-              marginBottom: '2rem',
-              fontSize: '0.88rem',
-              color: '#14532D'
-            }}>
-              <strong>Fulfillment & Delivery Snapshot:</strong>{' '}
-              Dispatching from <strong>{confirmedOrder.warehouseAllocation.city}</strong>{' '}
-              ({confirmedOrder.warehouseAllocation.warehouseName})
-              {confirmedOrder.warehouseAllocation.distanceKm != null ? (
-                <span> • Approx. {confirmedOrder.warehouseAllocation.distanceKm} km road distance</span>
-              ) : confirmedOrder.warehouseAllocation.indicativeDistanceKm != null ? (
-                <span> • Est. city distance ~{confirmedOrder.warehouseAllocation.indicativeDistanceKm} km</span>
-              ) : null}
-              {confirmedOrder.warehouseAllocation.estimatedDeliveryWindow && (
-                <div style={{ marginTop: '0.25rem', fontWeight: 600 }}>
-                  {confirmedOrder.warehouseAllocation.estimatedDeliveryWindow}
-                </div>
-              )}
-            </div>
-          )}
 
           {/* Purchased Items */}
           <div style={{ marginBottom: '2rem' }}>
@@ -837,18 +768,12 @@ export default function Checkout() {
                 <input
                   type="text"
                   name="city"
-                  list="techmart-supported-cities"
                   value={formData.city}
                   onChange={handleInputChange}
                   className="filter-select"
                   style={{ width: '100%', padding: '0.65rem 0.75rem', borderColor: formErrors.city ? '#DC2626' : undefined }}
                   placeholder="e.g. Mumbai"
                 />
-                <datalist id="techmart-supported-cities">
-                  {SUPPORTED_DELIVERY_CITIES.map((cityName) => (
-                    <option key={cityName} value={cityName} />
-                  ))}
-                </datalist>
                 {formErrors.city && (
                   <span style={{ fontSize: '0.75rem', color: '#DC2626', display: 'block', marginTop: '0.25rem' }}>
                     {formErrors.city}
@@ -912,86 +837,18 @@ export default function Checkout() {
               </div>
             </div>
 
-            {/* Warehouse & Google Maps Delivery Estimate Box */}
+            {/* Standard Shipping Policy Info */}
             <div style={{
               marginTop: '0.75rem',
-              padding: '1.15rem',
+              padding: '1rem 1.15rem',
               backgroundColor: '#F9F9F8',
               borderRadius: '6px',
-              border: '1px solid #E8E8E6'
+              border: '1px solid #E8E8E6',
+              fontSize: '0.84rem',
+              color: '#444'
             }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-                <div>
-                  <strong style={{ fontSize: '0.9rem', color: '#0F0F0F' }}>Delivery & Warehouse Check</strong>
-                  <p style={{ fontSize: '0.78rem', color: '#666', margin: '0.15rem 0 0' }}>
-                    Verify stock availability & estimated transit timeline for your PIN code.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCheckDeliveryEstimate}
-                  disabled={estimateLoading}
-                  className="btn-auth"
-                  style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem', fontWeight: 600 }}
-                >
-                  {estimateLoading ? 'Calculating...' : 'Check delivery estimate'}
-                </button>
-              </div>
-
-              {estimateError && (
-                <div style={{ marginTop: '0.75rem', padding: '0.65rem 0.85rem', backgroundColor: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '4px', color: '#991B1B', fontSize: '0.82rem' }}>
-                  {estimateError}
-                </div>
-              )}
-
-              {deliveryEstimate && (
-                <div style={{
-                  marginTop: '0.85rem',
-                  padding: '0.85rem',
-                  backgroundColor: '#FFFFFF',
-                  border: `1px solid ${estimateStale ? '#FDE68A' : '#BBF7D0'}`,
-                  borderRadius: '5px',
-                  fontSize: '0.84rem'
-                }}>
-                  {estimateStale && (
-                    <div style={{ color: '#92400E', fontWeight: 600, fontSize: '0.78rem', marginBottom: '0.4rem' }}>
-                      Address or cart changed — click &ldquo;Check delivery estimate&rdquo; to refresh.
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                    <span>Serviceability:</span>
-                    <strong style={{ color: deliveryEstimate.serviceable ? '#166534' : '#991B1B' }}>
-                      {deliveryEstimate.serviceable ? '✓ Serviceable' : '✕ Not Serviceable'}
-                    </strong>
-                  </div>
-                  {deliveryEstimate.selectedWarehouse && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                      <span>Dispatch Warehouse:</span>
-                      <strong>{deliveryEstimate.selectedWarehouse.city}</strong>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                    <span>{deliveryEstimate.distanceKm != null ? 'Approximate Road Distance:' : 'Estimated City Distance:'}</span>
-                    <strong>
-                      {deliveryEstimate.distanceKm != null
-                        ? `${deliveryEstimate.distanceKm} km`
-                        : deliveryEstimate.indicativeDistanceKm != null
-                          ? `~${deliveryEstimate.indicativeDistanceKm} km (city-level Haversine estimate)`
-                          : 'Unavailable (Fallback estimate)'}
-                    </strong>
-                  </div>
-                  {deliveryEstimate.citySupported === false && deliveryEstimate.fallbackReason && (
-                    <div style={{ marginTop: '0.35rem', padding: '0.45rem 0.6rem', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '4px', fontSize: '0.78rem', color: '#92400E' }}>
-                      {deliveryEstimate.fallbackReason}
-                    </div>
-                  )}
-                  {deliveryEstimate.estimatedDeliveryWindow && (
-                    <div style={{ marginTop: '0.45rem', paddingTop: '0.45rem', borderTop: '1px solid #F0F0EE', fontWeight: 700, color: '#0F0F0F' }}>
-                      {deliveryEstimate.estimatedDeliveryWindow}
-                    </div>
-                  )}
-                </div>
-              )}
+              <strong style={{ color: '#0F0F0F', display: 'block', marginBottom: '0.2rem' }}>Standard Delivery</strong>
+              Flat ₹150 shipping on orders below ₹3,000. Complimentary free delivery on orders of ₹3,000 and above.
             </div>
 
             {/* Payment Method Selection */}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import api from '../services/api.js';
 import AdminProductsTab from '../components/admin/AdminProductsTab.jsx';
-import AdminWarehousesTab from '../components/admin/AdminWarehousesTab.jsx';
+import AdminInventoryTab from '../components/admin/AdminInventoryTab.jsx';
 import AdminOrdersTab from '../components/admin/AdminOrdersTab.jsx';
 import AdminCustomersTab from '../components/admin/AdminCustomersTab.jsx';
 
@@ -12,13 +12,13 @@ import AdminCustomersTab from '../components/admin/AdminCustomersTab.jsx';
  * Data-driven Administration Console supporting:
  * - Overview metrics from MongoDB Atlas aggregations
  * - Complete Product CRUD & Multer Image Upload
- * - Warehouse CRUD, Stock Matrix & Reservations
+ * - Simplified Global Inventory Management
  * - Order Management & Verified Razorpay Refunds
  * - Sanitized Customer Accounts & Order History
  */
 export default function AdminDashboard() {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'products' | 'warehouses' | 'orders' | 'customers'
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'products' | 'inventory' | 'orders' | 'customers'
   const [overview, setOverview] = useState({ metrics: null, recentOrders: [], loading: true, error: null });
 
   const loadOverview = useCallback(async () => {
@@ -88,7 +88,7 @@ export default function AdminDashboard() {
           {[
             { id: 'overview', label: 'Overview' },
             { id: 'products', label: 'Products CRUD' },
-            { id: 'warehouses', label: 'Warehouses & Inventory' },
+            { id: 'inventory', label: 'Inventory' },
             { id: 'orders', label: 'Orders & Payments' },
             { id: 'customers', label: 'Customers' }
           ].map((tab) => (
@@ -164,10 +164,10 @@ export default function AdminDashboard() {
                   </div>
 
                   <div style={{ backgroundColor: 'var(--bg-subtle)', padding: '1.15rem', borderRadius: '4px' }}>
-                    <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Warehouses</div>
-                    <div style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: '0.2rem' }}>{m.totalWarehouses}</div>
-                    <div style={{ fontSize: '0.72rem', color: '#166534' }}>
-                      {m.activeWarehouses} active · {m.activeReservations} rsv
+                    <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Inventory Status</div>
+                    <div style={{ fontSize: '1.75rem', fontWeight: 700, marginTop: '0.2rem', color: '#166534' }}>{m.inStockCount}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#555' }}>
+                      {m.configuredStockCount} configured · in stock
                     </div>
                   </div>
 
@@ -177,7 +177,7 @@ export default function AdminDashboard() {
                       {m.lowStockCount} / {m.outOfStockCount}
                     </div>
                     <div style={{ fontSize: '0.72rem', color: '#555' }}>
-                      Low / Out{m.unconfiguredStockCount > 0 ? ` · ${m.unconfiguredStockCount} global` : ''}
+                      Low (≤5) / Out of stock
                     </div>
                   </div>
                 </div>
@@ -226,7 +226,7 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === 'products' && <AdminProductsTab />}
-        {activeTab === 'warehouses' && <AdminWarehousesTab />}
+        {activeTab === 'inventory' && <AdminInventoryTab />}
         {activeTab === 'orders' && <AdminOrdersTab />}
         {activeTab === 'customers' && <AdminCustomersTab />}
 

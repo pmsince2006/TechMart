@@ -16,6 +16,7 @@ const EMPTY_CREATE_FORM = {
   discount: '',
   badge: '',
   rating: '5.0',
+  stockQuantity: '',
   inStock: true,
   description: '',
   image: '',
@@ -27,7 +28,7 @@ const EMPTY_CREATE_FORM = {
 /**
  * Admin Product Management CRUD Panel
  * Supports listing, search/filters/pagination, create + image upload, edit,
- * Multer image replacement, safe delete/archive & restore.
+ * Multer image replacement, and safe product deletion.
  */
 export default function AdminProductsTab() {
   const [products, setProducts] = useState([]);
@@ -40,7 +41,6 @@ export default function AdminProductsTab() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [catalogTypeFilter, setCatalogTypeFilter] = useState('all');
   const [availabilityFilter, setAvailabilityFilter] = useState('all'); // 'all' | 'true' | 'false'
-  const [includeArchived, setIncludeArchived] = useState(true);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -64,7 +64,7 @@ export default function AdminProductsTab() {
   const [replacePreview, setReplacePreview] = useState(null);
   const [uploadingImage, setUploadingImage] = useState(false);
 
-  // Delete / Archive Confirmation State
+  // Delete Confirmation State
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -76,7 +76,6 @@ export default function AdminProductsTab() {
     try {
       const params = new URLSearchParams({
         catalogType: catalogTypeFilter,
-        includeArchived: String(includeArchived),
         page: String(targetPage),
         limit: '10',
         format: 'envelope'
@@ -101,7 +100,7 @@ export default function AdminProductsTab() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, categoryFilter, catalogTypeFilter, availabilityFilter, includeArchived]);
+  }, [page, search, categoryFilter, catalogTypeFilter, availabilityFilter]);
 
   useEffect(() => {
     loadProducts(page);
@@ -192,6 +191,16 @@ export default function AdminProductsTab() {
       return;
     }
 
+    let parsedStock = null;
+    if (createForm.stockQuantity !== '' && createForm.stockQuantity !== null) {
+      const s = Number(createForm.stockQuantity);
+      if (!Number.isInteger(s) || s < 0) {
+        setError('Global Stock Quantity must be a non-negative whole number.');
+        return;
+      }
+      parsedStock = s;
+    }
+
     setSubmittingCreate(true);
     try {
       const payload = {
@@ -204,7 +213,8 @@ export default function AdminProductsTab() {
         discount: createForm.discount.trim() || null,
         badge: createForm.badge.trim() || null,
         rating: ratingNum,
-        inStock: Boolean(createForm.inStock),
+        stockQuantity: parsedStock,
+        inStock: parsedStock !== null ? parsedStock > 0 : Boolean(createForm.inStock),
         description: createForm.description.trim()
       };
 
@@ -256,6 +266,7 @@ export default function AdminProductsTab() {
       discount: prod.discount || '',
       badge: prod.badge || '',
       rating: prod.rating ?? '5.0',
+      stockQuantity: typeof prod.stockQuantity === 'number' ? String(prod.stockQuantity) : '',
       inStock: prod.inStock !== false,
       description: prod.description || '',
       department: prod.department || 'Men',
@@ -284,6 +295,16 @@ export default function AdminProductsTab() {
       return;
     }
 
+    let parsedStock = null;
+    if (editForm.stockQuantity !== '' && editForm.stockQuantity !== null) {
+      const s = Number(editForm.stockQuantity);
+      if (!Number.isInteger(s) || s < 0) {
+        setError('Global Stock Quantity must be a non-negative whole number.');
+        return;
+      }
+      parsedStock = s;
+    }
+
     setSubmittingEdit(true);
     try {
       const payload = {
@@ -295,7 +316,8 @@ export default function AdminProductsTab() {
         discount: editForm.discount.trim() || null,
         badge: editForm.badge.trim() || null,
         rating: editForm.rating === '' ? undefined : Number(editForm.rating),
-        inStock: Boolean(editForm.inStock),
+        stockQuantity: parsedStock,
+        inStock: parsedStock !== null ? parsedStock > 0 : Boolean(editForm.inStock),
         description: editForm.description.trim()
       };
 
@@ -360,22 +382,9 @@ export default function AdminProductsTab() {
       }
     } catch (err) {
       setError(err.message || 'Failed to delete product.');
+      setDeleteTarget(null);
     } finally {
       setDeleting(false);
-    }
-  };
-
-  const handleArchiveState = async (prod, shouldArchive) => {
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await api.patch(`/api/products/${prod.id}/archive`, { isArchived: shouldArchive });
-      if (res && res.success) {
-        setNotice(res.message);
-        await loadProducts(page);
-      }
-    } catch (err) {
-      setError(err.message || `Failed to ${shouldArchive ? 'archive' : 'restore'} product.`);
     }
   };
 
@@ -388,7 +397,7 @@ export default function AdminProductsTab() {
             Product Catalogue CRUD ({totalProducts})
           </h3>
           <p style={{ fontSize: '0.8rem', color: '#666', margin: '0.2rem 0 0' }}>
-            Create, edit, upload Multer images, and delete or archive catalogue products.
+            Create, edit, upload Multer images, and delete catalogue products.
           </p>
         </div>
         <div style={{ display: 'flex', gap: '0.6rem' }}>
@@ -467,15 +476,6 @@ export default function AdminProductsTab() {
           <option value="true">In Stock Only</option>
           <option value="false">Out of Stock Only</option>
         </select>
-
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', cursor: 'pointer' }}>
-          <input
-            type="checkbox"
-            checked={includeArchived}
-            onChange={(e) => { setIncludeArchived(e.target.checked); setPage(1); }}
-          />
-          Show Archived
-        </label>
       </div>
 
       {/* Feedback Banners */}
@@ -490,7 +490,7 @@ export default function AdminProductsTab() {
         </div>
       )}
 
-      {/* Delete / Archive Confirmation Dialog */}
+      {/* Delete Confirmation Dialog */}
       {deleteTarget && (
         <div style={{
           padding: '1.15rem',
@@ -504,9 +504,9 @@ export default function AdminProductsTab() {
           gap: '1rem'
         }}>
           <div style={{ fontSize: '0.85rem', color: '#7F1D1D', maxWidth: '620px' }}>
-            <strong>Confirm Delete / Archive:</strong> Remove <strong>{deleteTarget.name}</strong> (<code>{deleteTarget.id}</code>)?
+            <strong>Confirm Delete:</strong> Permanently delete <strong>{deleteTarget.name}</strong> (<code>{deleteTarget.id}</code>)?
             <div style={{ fontSize: '0.78rem', marginTop: '0.25rem' }}>
-              Products referenced by historical orders or active reservations are safely archived instead of permanently erased.
+              Products referenced by existing orders cannot be deleted to preserve order history (set stock to 0 instead).
             </div>
           </div>
           <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -670,11 +670,26 @@ export default function AdminProductsTab() {
               />
             </div>
 
+            <div>
+              <label style={{ fontSize: '0.76rem', fontWeight: 600 }}>Global Stock Qty</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={createForm.stockQuantity}
+                onChange={(e) => setCreateForm({ ...createForm, stockQuantity: e.target.value })}
+                className="filter-select"
+                style={{ width: '100%', padding: '0.45rem' }}
+                placeholder="Optional (leave blank for general In Stock)"
+              />
+            </div>
+
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingTop: '1.2rem' }}>
               <input
                 id="create-in-stock"
                 type="checkbox"
-                checked={createForm.inStock}
+                disabled={createForm.stockQuantity !== ''}
+                checked={createForm.stockQuantity !== '' ? Number(createForm.stockQuantity) > 0 : createForm.inStock}
                 onChange={(e) => setCreateForm({ ...createForm, inStock: e.target.checked })}
               />
               <label htmlFor="create-in-stock" style={{ fontSize: '0.82rem', fontWeight: 600 }}>In Stock</label>
@@ -889,11 +904,25 @@ export default function AdminProductsTab() {
                 style={{ width: '100%', padding: '0.45rem' }}
               />
             </div>
+            <div>
+              <label style={{ fontSize: '0.76rem', fontWeight: 600 }}>Global Stock Qty</label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={editForm.stockQuantity}
+                onChange={(e) => setEditForm({ ...editForm, stockQuantity: e.target.value })}
+                className="filter-select"
+                style={{ width: '100%', padding: '0.45rem' }}
+                placeholder="Optional (leave blank for general)"
+              />
+            </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', paddingTop: '1.2rem' }}>
               <input
                 id="edit-in-stock"
                 type="checkbox"
-                checked={editForm.inStock}
+                disabled={editForm.stockQuantity !== ''}
+                checked={editForm.stockQuantity !== '' ? Number(editForm.stockQuantity) > 0 : editForm.inStock}
                 onChange={(e) => setEditForm({ ...editForm, inStock: e.target.checked })}
               />
               <label htmlFor="edit-in-stock" style={{ fontSize: '0.82rem', fontWeight: 600 }}>Available (inStock)</label>
@@ -1059,7 +1088,7 @@ export default function AdminProductsTab() {
             </thead>
             <tbody>
               {products.map((prod) => (
-                <tr key={prod.id} style={{ borderBottom: '1px solid #F0F0EE', opacity: prod.isArchived ? 0.65 : 1 }}>
+                <tr key={prod.id} style={{ borderBottom: '1px solid #F0F0EE' }}>
                   <td style={{ padding: '0.6rem 0.75rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                       <img
@@ -1088,17 +1117,13 @@ export default function AdminProductsTab() {
                   </td>
                   <td style={{ padding: '0.6rem 0.75rem' }}>★ {prod.rating ?? '—'}</td>
                   <td style={{ padding: '0.6rem 0.75rem' }}>
-                    {prod.isArchived ? (
-                      <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: '#E5E7EB', color: '#374151' }}>
-                        Archived
-                      </span>
-                    ) : prod.inStock ? (
+                    {prod.inStock ? (
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: '#DCFCE7', color: '#166534' }}>
-                        In Stock
+                        In Stock{typeof prod.stockQuantity === 'number' ? ` (${prod.stockQuantity})` : ''}
                       </span>
                     ) : (
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '10px', backgroundColor: '#FEE2E2', color: '#991B1B' }}>
-                        Out of Stock
+                        Out of Stock{typeof prod.stockQuantity === 'number' ? ' (0)' : ''}
                       </span>
                     )}
                   </td>
@@ -1120,35 +1145,14 @@ export default function AdminProductsTab() {
                       >
                         Image
                       </button>
-                      {prod.isArchived ? (
-                        <button
-                          type="button"
-                          onClick={() => handleArchiveState(prod, false)}
-                          className="btn-auth"
-                          style={{ padding: '0.24rem 0.55rem', fontSize: '0.74rem', color: '#166534' }}
-                        >
-                          Restore
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => handleArchiveState(prod, true)}
-                            className="btn-auth"
-                            style={{ padding: '0.24rem 0.55rem', fontSize: '0.74rem', color: '#92400E', borderColor: '#FDE68A' }}
-                          >
-                            Archive
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setDeleteTarget(prod)}
-                            className="btn-auth"
-                            style={{ padding: '0.24rem 0.55rem', fontSize: '0.74rem', color: '#991B1B', borderColor: '#FCA5A5' }}
-                          >
-                            Delete
-                          </button>
-                        </>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(prod)}
+                        className="btn-auth"
+                        style={{ padding: '0.24rem 0.55rem', fontSize: '0.74rem', color: '#991B1B', borderColor: '#FCA5A5' }}
+                      >
+                        Delete
+                      </button>
                     </div>
                   </td>
                 </tr>

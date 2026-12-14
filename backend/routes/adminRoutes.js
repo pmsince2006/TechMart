@@ -13,6 +13,8 @@ const { authorizeRoles } = require('../middleware/roleMiddleware');
 router.use(authenticateJWT, authorizeRoles('admin'));
 
 router.get('/overview', adminController.getOverview);
+router.get('/inventory', adminController.getInventory);
+router.put('/inventory/:id', adminController.updateInventoryStock);
 router.get('/customers', adminController.listCustomers);
 router.get('/customers/:id', adminController.getCustomerById);
 router.patch('/customers/:id/status', adminController.updateCustomerStatus);

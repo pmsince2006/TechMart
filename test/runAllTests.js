@@ -19,13 +19,11 @@ const runStaticAndCoreTests = require('./staticAndCore.test');
 const runWishlistTests = require('./wishlist.test');
 const runOrderTests = require('./orders.test');
 const runPaymentTests = require('./payments.test');
-const runWarehouseTests = require('./warehouses.test');
-const runDeliveryTests = require('./delivery.test');
+const runGlobalInventoryTests = require('./globalInventory.test');
 const runIntegrationUpgradeTests = require('./integrationUpgrade.test');
 const runAdminCrudTests = require('./adminCrud.test');
 const runPhase1SecurityTests = require('./phase1Security.test');
 const runPhase2PaymentTests = require('./phase2Payments.test');
-const runPhase3DeliveryTests = require('./phase3Delivery.test');
 
 async function main() {
   console.log('\n======================================================');
@@ -82,26 +80,20 @@ async function main() {
     // 8. Razorpay Payment Gateway tests
     await runPaymentTests(assert);
 
-    // 9. Multi-Warehouse & Inventory Reservation tests
-    await runWarehouseTests(assert, { adminCookie, customerCookie });
+    // 9. Simplified Global Inventory & Removed Routes verification tests
+    await runGlobalInventoryTests(assert, { adminCookie, customerCookie });
 
-    // 10. Google Maps Delivery Estimation & Route Selection tests
-    await runDeliveryTests(assert, { adminCookie, customerCookie });
-
-    // 11. End-to-End Upgrade Integration & Admin Orders tests
+    // 10. End-to-End Integration & Admin Orders tests
     await runIntegrationUpgradeTests(assert, { adminCookie, customerCookie });
 
-    // 12. Admin Product CRUD, Warehouse CRUD, Overview & Customers tests
+    // 11. Admin Product CRUD, Global Inventory Overview & Customers tests
     await runAdminCrudTests(assert, { adminCookie, customerCookie });
 
-    // 13. Phase 1 Security & Data Integrity Verification tests
+    // 12. Phase 1 Security & Data Integrity Verification tests
     await runPhase1SecurityTests(assert, { adminCookie, customerCookie });
 
-    // 14. Phase 2 Checkout, Payment, Webhook & Refund Completion tests
+    // 13. Phase 2 Checkout, Payment, Webhook & Refund Completion tests
     await runPhase2PaymentTests(assert, { adminCookie, customerCookie });
-
-    // 15. Phase 3 Free Haversine Warehouse Selection & Delivery Estimation tests
-    await runPhase3DeliveryTests(assert, { adminCookie, customerCookie });
 
     console.log('\n======================================================');
     console.log('  FINAL TEST SUMMARY');

@@ -13,11 +13,7 @@ const productEvents = require('../events/productEvents');
  */
 async function getAllProducts(req, res, next) {
   try {
-    const isAdmin = req.user && req.user.role === 'admin';
-    const result = await productService.queryProducts({
-      ...req.query,
-      includeArchived: isAdmin ? req.query.includeArchived : false
-    });
+    const result = await productService.queryProducts(req.query);
 
     // If pagination was requested or format=envelope, return envelope structure
     if (req.query.page !== undefined || req.query.limit !== undefined || req.query.format === 'envelope') {
@@ -44,8 +40,7 @@ async function getAllProducts(req, res, next) {
  */
 async function getProductById(req, res, next) {
   try {
-    const isAdmin = req.user && req.user.role === 'admin';
-    const product = await productService.getProductById(req.params.id, { includeArchived: isAdmin });
+    const product = await productService.getProductById(req.params.id);
     if (!product) {
       return res.status(404).json({
         success: false,
@@ -143,56 +138,21 @@ async function patchProduct(req, res, next) {
  */
 async function deleteProduct(req, res, next) {
   try {
-    const result = await productService.deleteProduct(req.params.id);
-    if (!result) {
+    const deleted = await productService.deleteProduct(req.params.id);
+    if (!deleted) {
       return res.status(404).json({
         success: false,
         message: `Product with ID '${req.params.id}' not found.`
       });
     }
 
-    productEvents.emit('productDeleted', { id: result.product.id, archived: result.archived });
+    productEvents.emit('productDeleted', { id: deleted.id });
 
     return res.status(200).json({
       success: true,
-      archived: result.archived,
-      deleted: !result.archived,
-      message: result.archived
-        ? (result.reason || `Product '${result.product.name}' archived safely.`)
-        : `Product '${result.product.name}' deleted successfully.`,
-      product: result.product
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-/**
- * PATCH /api/products/:id/archive
- * Admin explicit archive/restore toggle
- */
-async function setProductArchiveState(req, res, next) {
-  try {
-    if (typeof req.body?.isArchived !== 'boolean') {
-      return res.status(400).json({
-        success: false,
-        message: 'Boolean field "isArchived" is required.'
-      });
-    }
-    const updated = await productService.setProductArchiveState(req.params.id, req.body.isArchived);
-    if (!updated) {
-      return res.status(404).json({
-        success: false,
-        message: `Product with ID '${req.params.id}' not found.`
-      });
-    }
-
-    return res.status(200).json({
-      success: true,
-      message: updated.isArchived
-        ? `Product '${updated.name}' archived.`
-        : `Product '${updated.name}' restored to catalogue.`,
-      product: updated
+      deleted: true,
+      message: `Product '${deleted.name}' deleted successfully.`,
+      product: deleted
     });
   } catch (err) {
     next(err);
@@ -206,7 +166,7 @@ async function setProductArchiveState(req, res, next) {
 async function uploadProductImage(req, res, next) {
   try {
     const { id } = req.params;
-    const product = await productService.getProductById(id, { includeArchived: true });
+    const product = await productService.getProductById(id);
 
     if (!product) {
       // Discard uploaded file if target product doesn't exist
@@ -267,7 +227,6 @@ module.exports = {
   updateProduct,
   patchProduct,
   deleteProduct,
-  setProductArchiveState,
   uploadProductImage,
   getCategories,
   getClothing

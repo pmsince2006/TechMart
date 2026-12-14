@@ -4,22 +4,15 @@
 
 const crypto = require('crypto');
 const { request } = require('./helpers');
-const { seedWarehouses } = require('../backend/scripts/seedWarehouses');
 const Product = require('../backend/models/Product');
 const paymentService = require('../backend/services/paymentService');
 
 async function runIntegrationUpgradeTests(assert, { adminCookie, customerCookie }) {
-  console.log('\n--- 11. Testing Full-Stack Upgrade Integration & Admin Orders ---');
+  console.log('\n--- 10. Testing Full-Stack Global Inventory, Payments & Admin Orders ---');
 
-  await seedWarehouses();
-
-  // Configure stock for prod-1: Delhi 5 units
-  await request({ path: '/api/warehouses/inventory/prod-1', method: 'PUT', headers: { Cookie: adminCookie } }, {
-    warehouseInventory: [
-      { warehouseId: 'wh_delhi', available: 5 },
-      { warehouseId: 'wh_hyderabad', available: 0 },
-      { warehouseId: 'wh_kolkata', available: 0 }
-    ]
+  // Configure global stock for prod-1: 5 units
+  await request({ path: '/api/admin/inventory/prod-1', method: 'PUT', headers: { Cookie: adminCookie } }, {
+    stockQuantity: 5
   });
 
   const prevKeyId = process.env.RAZORPAY_KEY_ID;
@@ -50,17 +43,16 @@ async function runIntegrationUpgradeTests(assert, { adminCookie, customerCookie 
     country: 'India'
   };
 
-  // 11.1 Online payment creates reservation, verifies signature, commits stock ONCE
+  // 10.1 Online payment deducts global stock, verifies signature, and keeps stock consistent
   const payInit = await request({ path: '/api/payments/create-order', method: 'POST', headers: { Cookie: customerCookie } }, {
     items: [{ productId: 'prod-1', quantity: 2 }],
     shippingAddress: addr,
     idempotencyKey: 'idem_int_pay_1'
   });
-  assert(payInit.statusCode === 201 && payInit.body.order.warehouseAllocation.warehouseId === 'wh_delhi', 'Online checkout allocates eligible warehouse snapshot');
+  assert(payInit.statusCode === 201 && payInit.body.order.warehouseAllocation === null, 'Online checkout creates order without warehouse allocation');
 
   let prodCheck = await Product.findOne({ customId: 'prod-1' });
-  let delhiStock = prodCheck.warehouseInventory.find(w => w.warehouseId === 'wh_delhi');
-  assert(delhiStock.available === 3 && delhiStock.reserved === 2, 'Online checkout reserves 2 units (available 5->3, reserved 0->2)');
+  assert(prodCheck.stockQuantity === 3 && prodCheck.inStock === true, 'Online checkout deducts 2 units (5 -> 3)');
 
   const payId = 'pay_int_ok_1';
   const sig = crypto.createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
@@ -82,10 +74,9 @@ async function runIntegrationUpgradeTests(assert, { adminCookie, customerCookie 
   assert(verify1.statusCode === 200 && verify2.statusCode === 200, 'Verify and duplicate verify both succeed cleanly');
 
   prodCheck = await Product.findOne({ customId: 'prod-1' });
-  delhiStock = prodCheck.warehouseInventory.find(w => w.warehouseId === 'wh_delhi');
-  assert(delhiStock.available === 3 && delhiStock.reserved === 0, 'Duplicate payment callbacks never decrement inventory twice (available=3, reserved=0)');
+  assert(prodCheck.stockQuantity === 3, 'Duplicate payment callbacks never decrement global stock twice (stockQuantity=3)');
 
-  // 11.2 Failed payment releases reserved units back to available
+  // 10.2 Failed payment restores deducted units back to global stock
   const failInit = await request({ path: '/api/payments/create-order', method: 'POST', headers: { Cookie: customerCookie } }, {
     items: [{ productId: 'prod-1', quantity: 1 }],
     shippingAddress: addr,
@@ -97,20 +88,18 @@ async function runIntegrationUpgradeTests(assert, { adminCookie, customerCookie 
     reason: 'Card declined'
   });
   prodCheck = await Product.findOne({ customId: 'prod-1' });
-  delhiStock = prodCheck.warehouseInventory.find(w => w.warehouseId === 'wh_delhi');
-  assert(delhiStock.available === 3 && delhiStock.reserved === 0, 'Failed online payment cleanly releases reservation back to available');
+  assert(prodCheck.stockQuantity === 3, 'Failed online payment cleanly restores stock back to 3');
 
-  // 11.3 COD order commits stock directly without online-paid flag
+  // 10.3 COD order deducts stock directly without online-paid flag
   const codRes = await request({ path: '/api/orders', method: 'POST', headers: { Cookie: customerCookie } }, {
     items: [{ productId: 'prod-1', quantity: 1 }],
     shippingAddress: addr,
     idempotencyKey: 'idem_int_cod_1'
   });
-  assert(codRes.statusCode === 201 && codRes.body.order.paymentStatus === 'awaiting_payment' && codRes.body.order.paymentProvider === 'cod', 'COD order commits cleanly without marking online-paid');
+  assert(codRes.statusCode === 201 && codRes.body.order.paymentStatus === 'awaiting_payment' && codRes.body.order.paymentProvider === 'cod', 'COD order completes cleanly without marking online-paid');
 
   prodCheck = await Product.findOne({ customId: 'prod-1' });
-  delhiStock = prodCheck.warehouseInventory.find(w => w.warehouseId === 'wh_delhi');
-  assert(delhiStock.available === 2 && delhiStock.reserved === 0, 'COD order decrements available directly (3->2)');
+  assert(prodCheck.stockQuantity === 2, 'COD order decrements global stockQuantity directly (3 -> 2)');
 
   // 11.4 Admin order management & state transition validation
   const custStatusChange = await request({
@@ -161,7 +150,7 @@ async function runIntegrationUpgradeTests(assert, { adminCookie, customerCookie 
   paymentService.setTestRazorpayClient(null);
   if (prevKeyId === undefined) delete process.env.RAZORPAY_KEY_ID; else process.env.RAZORPAY_KEY_ID = prevKeyId;
   if (prevKeySecret === undefined) delete process.env.RAZORPAY_KEY_SECRET; else process.env.RAZORPAY_KEY_SECRET = prevKeySecret;
-  await Product.updateMany({ customId: 'prod-1' }, { $set: { warehouseInventory: [], inStock: true } });
+  await Product.updateMany({ customId: 'prod-1' }, { $set: { stockQuantity: null, inStock: true } });
 }
 
 module.exports = runIntegrationUpgradeTests;

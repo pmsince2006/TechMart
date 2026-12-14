@@ -127,7 +127,7 @@ async function buildAuthoritativeOrderCalculation(items) {
   for (const item of consolidatedMap.values()) {
     const product = await Product.findOne({ customId: item.productId });
 
-    if (!product || product.isArchived) {
+    if (!product) {
       const err = new Error(`Product with ID '${item.productId}' does not exist.`);
       err.status = 404;
       throw err;
@@ -137,6 +137,21 @@ async function buildAuthoritativeOrderCalculation(items) {
       const err = new Error(`Product '${product.name}' is currently out of stock and cannot be purchased.`);
       err.status = 400;
       throw err;
+    }
+
+    if (typeof product.stockQuantity === 'number') {
+      // Aggregate quantity across all sizes for the same product
+      const totalRequestedForProduct = Array.from(consolidatedMap.values())
+        .filter((entry) => entry.productId === item.productId)
+        .reduce((sum, entry) => sum + entry.quantity, 0);
+
+      if (totalRequestedForProduct > product.stockQuantity) {
+        const err = new Error(
+          `Insufficient stock for '${product.name}'. Available: ${product.stockQuantity}, Requested: ${totalRequestedForProduct}.`
+        );
+        err.status = 400;
+        throw err;
+      }
     }
 
     if (Array.isArray(product.sizes) && product.sizes.length > 0) {
@@ -203,144 +218,134 @@ function normalizeShippingAddressPayload(shippingAddress) {
 }
 
 /**
- * Lazy-loaded warehouse/reservation integration helper (populated in Stage 3)
+ * Aggregates item quantities by productId for atomic global stock updates
  */
-function getInventoryServiceSafe() {
-  try {
-    return require('./warehouseService');
-  } catch {
-    return null;
+function aggregateQuantitiesByProduct(items = []) {
+  const totals = new Map();
+  for (const item of items) {
+    if (!item || !item.productId) continue;
+    const pid = String(item.productId).trim();
+    const qty = parseInt(item.quantity, 10) || 0;
+    if (qty > 0) {
+      totals.set(pid, (totals.get(pid) || 0) + qty);
+    }
   }
+  return Array.from(totals.entries()).map(([productId, quantity]) => ({ productId, quantity }));
 }
 
 /**
- * Lazy-loaded delivery estimation integration helper (populated in Stage 4)
+ * Atomically deducts global stockQuantity for items configured with numeric stock.
+ * Rolls back any already-deducted items if any item fails stock validation.
+ * Legacy products with stockQuantity: null still require inStock === true.
  */
-function getDeliveryServiceSafe() {
+async function deductGlobalStockForItems(items = []) {
+  const aggregated = aggregateQuantitiesByProduct(items);
+  const deducted = [];
+
   try {
-    return require('./deliveryService');
-  } catch {
-    return null;
+    for (const entry of aggregated) {
+      const { productId, quantity } = entry;
+      const updated = await Product.findOneAndUpdate(
+        {
+          customId: productId,
+          inStock: true,
+          stockQuantity: { $type: 'number', $gte: quantity }
+        },
+        { $inc: { stockQuantity: -quantity } },
+        { returnDocument: 'after' }
+      );
+
+      if (updated) {
+        deducted.push(entry);
+        if (updated.stockQuantity <= 0) {
+          await Product.updateOne(
+            { customId: productId, stockQuantity: { $lte: 0 } },
+            { $set: { inStock: false } }
+          );
+        }
+        continue;
+      }
+
+      const existing = await Product.findOne({ customId: productId });
+      if (!existing) {
+        const err = new Error(`Product with ID '${productId}' does not exist.`);
+        err.status = 404;
+        throw err;
+      }
+
+      if (existing.inStock === false) {
+        const err = new Error(`Product '${existing.name}' is currently out of stock.`);
+        err.status = 409;
+        throw err;
+      }
+
+      if (typeof existing.stockQuantity === 'number') {
+        const err = new Error(
+          `Insufficient stock for '${existing.name}'. Available: ${existing.stockQuantity}, Requested: ${quantity}.`
+        );
+        err.status = 409;
+        throw err;
+      }
+      // Unconfigured legacy product (stockQuantity: null && inStock: true): allowed without numeric deduction
+    }
+  } catch (err) {
+    if (deducted.length > 0) {
+      await restoreGlobalStockForItems(deducted);
+    }
+    throw err;
+  }
+
+  return deducted;
+}
+
+/**
+ * Atomically restores global stockQuantity for items configured with numeric stock.
+ */
+async function restoreGlobalStockForItems(items = []) {
+  const aggregated = aggregateQuantitiesByProduct(items);
+  for (const entry of aggregated) {
+    const updated = await Product.findOneAndUpdate(
+      { customId: entry.productId, stockQuantity: { $type: 'number' } },
+      { $inc: { stockQuantity: entry.quantity }, $set: { inStock: true } },
+      { returnDocument: 'after' }
+    );
+    if (updated && updated.stockQuantity <= 0) {
+      await Product.updateOne(
+        { customId: entry.productId, stockQuantity: { $lte: 0 } },
+        { $set: { inStock: false } }
+      );
+    }
   }
 }
 
 async function commitOrderReservation(orderDoc) {
-  if (!orderDoc || !orderDoc.reservationId) return;
-  const warehouseService = getInventoryServiceSafe();
-  if (warehouseService && typeof warehouseService.commitReservation === 'function') {
-    await warehouseService.commitReservation(orderDoc.reservationId);
-  }
+  if (!orderDoc || orderDoc.stockDeducted) return;
+  await ensureOrderReservationForRetry(orderDoc);
 }
 
-async function releaseOrderReservation(orderDoc, reason = 'released') {
-  if (!orderDoc || !orderDoc.reservationId) return;
-  const warehouseService = getInventoryServiceSafe();
-  if (warehouseService && typeof warehouseService.releaseReservation === 'function') {
-    await warehouseService.releaseReservation(orderDoc.reservationId, reason);
+async function releaseOrderReservation(orderDoc) {
+  if (!orderDoc || !orderDoc.orderId) return;
+  const transitioned = await Order.findOneAndUpdate(
+    { orderId: orderDoc.orderId, stockDeducted: true },
+    { $set: { stockDeducted: false } },
+    { returnDocument: 'after' }
+  );
+  if (transitioned) {
+    await restoreGlobalStockForItems(orderDoc.items || transitioned.items || []);
+    orderDoc.stockDeducted = false;
   }
 }
 
 async function ensureOrderReservationForRetry(orderDoc) {
-  const warehouseService = getInventoryServiceSafe();
-  if (!warehouseService || typeof warehouseService.ensureReservationForOrderRetry !== 'function') {
-    return;
-  }
-  await warehouseService.ensureReservationForOrderRetry(orderDoc);
-}
-
-/**
- * Resolves authoritative warehouse selection & delivery estimate snapshot (when warehouses/inventory exist)
- */
-async function resolveDeliveryAndReserve({ userId, orderId, items, productDocs, normalizedAddress, commitImmediately }) {
-  const warehouseService = getInventoryServiceSafe();
-  const deliveryService = getDeliveryServiceSafe();
-
-  // Check if any product in the cart tracks warehouse inventory
-  const usesWarehouseInventory = productDocs.some(
-    (entry) => Array.isArray(entry.product.warehouseInventory) && entry.product.warehouseInventory.length > 0
-  );
-
-  if (!usesWarehouseInventory || !warehouseService) {
-    return { reservationId: null, warehouseAllocation: null };
-  }
-
-  // Release any expired active reservations before checking stock eligibility
-  if (typeof warehouseService.releaseExpiredReservations === 'function') {
-    await warehouseService.releaseExpiredReservations();
-  }
-
-  let selectedWarehouseId = null;
-  let allocationSnapshot = null;
-
-  if (deliveryService && typeof deliveryService.estimateDelivery === 'function') {
-    const estimate = await deliveryService.estimateDelivery({
-      shippingAddress: normalizedAddress,
-      items: items.map(i => ({ productId: i.productId, quantity: i.quantity, size: i.size || null })),
-      strictAddressErrors: false
-    });
-
-    if (estimate && estimate.selectedWarehouse) {
-      selectedWarehouseId = estimate.selectedWarehouse.warehouseId;
-      allocationSnapshot = {
-        warehouseId: estimate.selectedWarehouse.warehouseId,
-        warehouseName: estimate.selectedWarehouse.warehouseName,
-        city: estimate.selectedWarehouse.city,
-        state: estimate.selectedWarehouse.state || '',
-        distanceKm: estimate.distanceKm ?? null,
-        indicativeDistanceKm: estimate.indicativeDistanceKm ?? null,
-        estimationMethod: estimate.estimationMethod || null,
-        roadDurationMinutes: estimate.roadDurationMinutes ?? null,
-        estimatedDeliveryWindow: estimate.estimatedDeliveryWindow || '',
-        estimatedMinDays: estimate.estimatedMinDays ?? null,
-        estimatedMaxDays: estimate.estimatedMaxDays ?? null,
-        isIndicativeEstimate: Boolean(estimate.isIndicativeEstimate),
-        fallbackUsed: Boolean(estimate.fallbackUsed),
-        calculatedAt: new Date()
-      };
-    }
-  } else {
-    // Stage 3 pre-delivery fallback: select first active eligible warehouse
-    const eligible = await warehouseService.findEligibleWarehousesForItems(
-      items.map(i => ({ productId: i.productId, quantity: i.quantity }))
+  if (!orderDoc || !orderDoc.orderId || orderDoc.stockDeducted) return;
+  const deducted = await deductGlobalStockForItems(orderDoc.items || []);
+  if (deducted.length > 0) {
+    await Order.updateOne(
+      { orderId: orderDoc.orderId },
+      { $set: { stockDeducted: true } }
     );
-    if (eligible.length > 0) {
-      const wh = eligible[0];
-      selectedWarehouseId = wh.warehouseId;
-      allocationSnapshot = {
-        warehouseId: wh.warehouseId,
-        warehouseName: wh.warehouseName,
-        city: wh.city,
-        state: wh.state || '',
-        distanceKm: null,
-        roadDurationMinutes: null,
-        estimatedDeliveryWindow: '',
-        estimatedMinDays: null,
-        estimatedMaxDays: null,
-        isIndicativeEstimate: true,
-        fallbackUsed: true,
-        calculatedAt: new Date()
-      };
-    }
+    orderDoc.stockDeducted = true;
   }
-
-  if (!selectedWarehouseId) {
-    const err = new Error('No single active warehouse currently has sufficient stock to fulfill your entire cart.');
-    err.status = 400;
-    throw err;
-  }
-
-  const reservation = await warehouseService.reserveInventoryForOrder({
-    orderId,
-    userId,
-    warehouseId: selectedWarehouseId,
-    items: items.map(i => ({ productId: i.productId, quantity: i.quantity, size: i.size || null })),
-    commitImmediately
-  });
-
-  return {
-    reservationId: reservation.reservationId,
-    warehouseAllocation: allocationSnapshot
-  };
 }
 
 /**
@@ -363,19 +368,12 @@ async function createOrder({ userId, items, shippingAddress, idempotencyKey }) {
 
   validateShippingAddress(shippingAddress);
   const normalizedAddress = normalizeShippingAddressPayload(shippingAddress);
-  const { validatedItems, productDocs, subtotal, shippingCharge, totalAmount } = await buildAuthoritativeOrderCalculation(items);
+  const { validatedItems, subtotal, shippingCharge, totalAmount } = await buildAuthoritativeOrderCalculation(items);
 
   const orderId = 'ord_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
 
-  // Reserve & commit inventory immediately for accepted COD orders
-  const { reservationId, warehouseAllocation } = await resolveDeliveryAndReserve({
-    userId,
-    orderId,
-    items: validatedItems,
-    productDocs,
-    normalizedAddress,
-    commitImmediately: true
-  });
+  // Atomically deduct global stock for products with configured stockQuantity
+  const deductedItems = await deductGlobalStockForItems(validatedItems);
 
   const orderPayload = {
     orderId,
@@ -389,8 +387,9 @@ async function createOrder({ userId, items, shippingAddress, idempotencyKey }) {
     paymentStatus: 'awaiting_payment',
     paymentMethod: 'pay_on_delivery',
     paymentProvider: 'cod',
-    reservationId,
-    warehouseAllocation
+    stockDeducted: deductedItems.length > 0,
+    reservationId: null,
+    warehouseAllocation: null
   };
 
   if (idempotencyKey && typeof idempotencyKey === 'string' && idempotencyKey.trim()) {
@@ -401,11 +400,8 @@ async function createOrder({ userId, items, shippingAddress, idempotencyKey }) {
     const newOrder = await Order.create(orderPayload);
     return newOrder.toJSON();
   } catch (err) {
-    if (reservationId) {
-      const warehouseService = getInventoryServiceSafe();
-      if (warehouseService && typeof warehouseService.restockCommittedOrder === 'function') {
-        await warehouseService.restockCommittedOrder({ reservationId });
-      }
+    if (deductedItems.length > 0) {
+      await restoreGlobalStockForItems(deductedItems);
     }
     if (err.code === 11000 && orderPayload.idempotencyKey) {
       const existing = await Order.findOne({ idempotencyKey: orderPayload.idempotencyKey, userId });
@@ -440,19 +436,12 @@ async function createPendingOnlineOrder({ userId, items, shippingAddress, idempo
 
   validateShippingAddress(shippingAddress);
   const normalizedAddress = normalizeShippingAddressPayload(shippingAddress);
-  const { validatedItems, productDocs, subtotal, shippingCharge, totalAmount } = await buildAuthoritativeOrderCalculation(items);
+  const { validatedItems, subtotal, shippingCharge, totalAmount } = await buildAuthoritativeOrderCalculation(items);
 
   const orderId = 'ord_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
 
-  // Reserve inventory temporarily while awaiting Razorpay payment completion
-  const { reservationId, warehouseAllocation } = await resolveDeliveryAndReserve({
-    userId,
-    orderId,
-    items: validatedItems,
-    productDocs,
-    normalizedAddress,
-    commitImmediately: false
-  });
+  // Atomically deduct global stock for products with configured stockQuantity while awaiting online payment
+  const deductedItems = await deductGlobalStockForItems(validatedItems);
 
   const orderPayload = {
     orderId,
@@ -466,8 +455,9 @@ async function createPendingOnlineOrder({ userId, items, shippingAddress, idempo
     paymentStatus: 'pending',
     paymentMethod: 'razorpay',
     paymentProvider: 'razorpay',
-    reservationId,
-    warehouseAllocation
+    stockDeducted: deductedItems.length > 0,
+    reservationId: null,
+    warehouseAllocation: null
   };
 
   if (idempotencyKey && typeof idempotencyKey === 'string' && idempotencyKey.trim()) {
@@ -478,8 +468,8 @@ async function createPendingOnlineOrder({ userId, items, shippingAddress, idempo
     const newOrder = await Order.create(orderPayload);
     return newOrder;
   } catch (err) {
-    if (reservationId) {
-      await releaseOrderReservation({ reservationId }, 'pending_order_create_failed');
+    if (deductedItems.length > 0) {
+      await restoreGlobalStockForItems(deductedItems);
     }
     if (err.code === 11000 && orderPayload.idempotencyKey) {
       const existing = await Order.findOne({ idempotencyKey: orderPayload.idempotencyKey, userId });
@@ -506,7 +496,6 @@ async function getUserOrders({
   paymentStatus,
   orderStatus,
   paymentProvider,
-  warehouseId,
   search,
   startDate,
   endDate
@@ -527,9 +516,6 @@ async function getUserOrders({
     }
     if (paymentProvider && paymentProvider !== 'all') {
       query.paymentProvider = String(paymentProvider).trim();
-    }
-    if (warehouseId && warehouseId !== 'all') {
-      query['warehouseAllocation.warehouseId'] = String(warehouseId).trim();
     }
     if (search && String(search).trim()) {
       const escaped = String(search).trim().replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
@@ -623,21 +609,12 @@ async function updateOrderStatus({ orderId, newStatus }) {
     throw err;
   }
 
-  const previousStatus = order.orderStatus;
   order.orderStatus = cleanStatus;
   await order.save();
 
-  // Release or restock inventory upon cancellation (each helper atomically transitions once)
+  // Atomically restore global stock at most once upon cancellation
   if (cleanStatus === 'cancelled') {
-    const warehouseService = getInventoryServiceSafe();
-    if (order.reservationId && warehouseService) {
-      if (previousStatus === 'pending_payment') {
-        await warehouseService.releaseReservation(order.reservationId, 'admin_cancelled');
-      }
-      if (typeof warehouseService.restockCommittedOrder === 'function') {
-        await warehouseService.restockCommittedOrder(order);
-      }
-    }
+    await releaseOrderReservation(order);
   }
 
   return order.toJSON();

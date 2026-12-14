@@ -6,11 +6,50 @@
 const User = require('../models/User');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
-const Warehouse = require('../models/Warehouse');
-const InventoryReservation = require('../models/InventoryReservation');
 
 function escapeRegex(text) {
   return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+}
+
+function computeInventorySummary(allProducts = []) {
+  let totalProducts = 0;
+  let configuredStockCount = 0;
+  let unconfiguredStockCount = 0;
+  let lowStockCount = 0;
+  let outOfStockCount = 0;
+  let inStockCount = 0;
+
+  for (const prod of allProducts) {
+    totalProducts++;
+    const hasNumeric = typeof prod.stockQuantity === 'number' && !Number.isNaN(prod.stockQuantity);
+    if (hasNumeric) {
+      configuredStockCount++;
+      if (prod.stockQuantity <= 0 || prod.inStock === false) {
+        outOfStockCount++;
+      } else {
+        inStockCount++;
+        if (prod.stockQuantity <= 5) {
+          lowStockCount++;
+        }
+      }
+    } else {
+      unconfiguredStockCount++;
+      if (prod.inStock === false) {
+        outOfStockCount++;
+      } else {
+        inStockCount++;
+      }
+    }
+  }
+
+  return {
+    totalProducts,
+    configuredStockCount,
+    unconfiguredStockCount,
+    lowStockCount,
+    outOfStockCount,
+    inStockCount
+  };
 }
 
 /**
@@ -18,78 +57,120 @@ function escapeRegex(text) {
  */
 async function getDashboardOverview() {
   const [
-    totalActiveProducts,
     totalMainProducts,
     totalClothingProducts,
-    archivedProducts,
     totalCustomers,
     totalOrders,
     pendingOrders,
     paidOrders,
     cancelledOrders,
-    totalWarehouses,
-    activeWarehouses,
-    activeReservations,
     recentOrderDocs,
     allProductsForStock
   ] = await Promise.all([
-    Product.countDocuments({ isArchived: { $ne: true } }),
-    Product.countDocuments({ catalogType: 'main', isArchived: { $ne: true } }),
-    Product.countDocuments({ catalogType: 'clothing', isArchived: { $ne: true } }),
-    Product.countDocuments({ isArchived: true }),
+    Product.countDocuments({ catalogType: 'main' }),
+    Product.countDocuments({ catalogType: 'clothing' }),
     User.countDocuments({ role: 'customer' }),
     Order.countDocuments({}),
     Order.countDocuments({ orderStatus: { $in: ['pending_payment', 'placed', 'processing'] } }),
     Order.countDocuments({ paymentStatus: 'paid' }),
     Order.countDocuments({ orderStatus: 'cancelled' }),
-    Warehouse.countDocuments({}),
-    Warehouse.countDocuments({ isActive: true }),
-    InventoryReservation.countDocuments({ status: 'active', expiresAt: { $gt: new Date() } }),
     Order.find({}).sort({ createdAt: -1 }).limit(5),
-    Product.find({ isArchived: { $ne: true } }).select('customId inStock warehouseInventory')
+    Product.find({}).select('customId inStock stockQuantity')
   ]);
 
-  let lowStockCount = 0;
-  let outOfStockCount = 0;
-  let unconfiguredStockCount = 0;
-
-  for (const prod of allProductsForStock) {
-    const inv = Array.isArray(prod.warehouseInventory) ? prod.warehouseInventory : [];
-    if (inv.length > 0) {
-      const totalAvailable = inv.reduce((sum, w) => sum + (Number(w.available) || 0), 0);
-      if (totalAvailable === 0) {
-        outOfStockCount++;
-      } else if (totalAvailable <= 5) {
-        lowStockCount++;
-      }
-    } else {
-      unconfiguredStockCount++;
-      if (prod.inStock === false) {
-        outOfStockCount++;
-      }
-    }
-  }
+  const inventoryStats = computeInventorySummary(allProductsForStock);
 
   return {
     metrics: {
-      totalProducts: totalActiveProducts,
+      totalProducts: inventoryStats.totalProducts,
       totalMainProducts,
       totalClothingProducts,
-      archivedProducts,
       totalCustomers,
       totalOrders,
       pendingOrders,
       paidOrders,
       cancelledOrders,
-      totalWarehouses,
-      activeWarehouses,
-      activeReservations,
-      lowStockCount,
-      outOfStockCount,
-      unconfiguredStockCount
+      lowStockCount: inventoryStats.lowStockCount,
+      outOfStockCount: inventoryStats.outOfStockCount,
+      inStockCount: inventoryStats.inStockCount,
+      configuredStockCount: inventoryStats.configuredStockCount,
+      unconfiguredStockCount: inventoryStats.unconfiguredStockCount
     },
     recentOrders: recentOrderDocs.map((o) => o.toJSON())
   };
+}
+
+/**
+ * Lists all products with global inventory stats and filtering
+ */
+async function getGlobalInventory({ search, status = 'all' } = {}) {
+  const allProducts = await Product.find({}).sort({ catalogType: 1, createdAt: 1, customId: 1 });
+  const stats = computeInventorySummary(allProducts);
+
+  let filtered = allProducts.map((p) => p.toJSON());
+
+  if (status === 'low') {
+    filtered = filtered.filter(
+      (p) => typeof p.stockQuantity === 'number' && p.stockQuantity > 0 && p.stockQuantity <= 5
+    );
+  } else if (status === 'out') {
+    filtered = filtered.filter(
+      (p) => (typeof p.stockQuantity === 'number' && p.stockQuantity === 0) || p.inStock === false
+    );
+  }
+
+  if (search && String(search).trim()) {
+    const q = String(search).trim().toLowerCase();
+    filtered = filtered.filter(
+      (p) =>
+        (p.name && p.name.toLowerCase().includes(q)) ||
+        (p.customId && p.customId.toLowerCase().includes(q)) ||
+        (p.id && p.id.toLowerCase().includes(q)) ||
+        (p.category && p.category.toLowerCase().includes(q))
+    );
+  }
+
+  return {
+    stats,
+    products: filtered
+  };
+}
+
+/**
+ * Atomically updates a product's global stockQuantity and synchronized inStock flag
+ */
+async function updateProductGlobalStock(productId, stockQuantity) {
+  if (!productId || typeof productId !== 'string' || !productId.trim()) {
+    const err = new Error('Product ID is required.');
+    err.status = 400;
+    throw err;
+  }
+
+  const num = Number(stockQuantity);
+  if (stockQuantity === '' || stockQuantity === null || stockQuantity === undefined || !Number.isInteger(num) || num < 0) {
+    const err = new Error('Stock quantity must be a non-negative integer (0 or more).');
+    err.status = 400;
+    throw err;
+  }
+
+  const updated = await Product.findOneAndUpdate(
+    { customId: productId.trim() },
+    {
+      $set: {
+        stockQuantity: num,
+        inStock: num > 0
+      }
+    },
+    { returnDocument: 'after', runValidators: true }
+  );
+
+  if (!updated) {
+    const err = new Error(`Product '${productId}' not found.`);
+    err.status = 404;
+    throw err;
+  }
+
+  return updated.toJSON();
 }
 
 /**
@@ -214,6 +295,8 @@ async function setCustomerActiveStatus(customerId, isActive) {
 
 module.exports = {
   getDashboardOverview,
+  getGlobalInventory,
+  updateProductGlobalStock,
   listCustomers,
   getCustomerDetails,
   setCustomerActiveStatus

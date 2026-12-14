@@ -285,6 +285,10 @@ const orderSchema = new mongoose.Schema(
       default: null,
       index: true
     },
+    stockDeducted: {
+      type: Boolean,
+      default: false
+    },
     warehouseAllocation: {
       type: warehouseAllocationSchema,
       default: null
