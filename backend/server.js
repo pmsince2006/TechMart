@@ -33,6 +33,7 @@ const coreDemoRoutes = require('./routes/coreDemoRoutes');
 
 // Initialize Express Application
 const app = express();
+app.set('trust proxy', 1);
 
 // =============================================================
 // 1. Application-Level Middleware Pipeline
@@ -41,11 +42,15 @@ const app = express();
 // Request logging middleware (measures response time and explains next())
 app.use(requestLogger);
 
-// Trusted Origin & CORS Configuration (avoid wildcard '*' when using credentials)
+// Trusted Origin & CORS Configuration (strict allowlist; never wildcard '*' with credentials)
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin) {
+  const normalizedOrigin = origin ? origin.replace(/\/+$/, '') : '';
+  const isAllowedOrigin = Boolean(normalizedOrigin && config.cors.allowedOrigins.includes(normalizedOrigin));
+
+  if (isAllowedOrigin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Credentials', 'true');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cookie');
@@ -53,7 +58,7 @@ app.use((req, res, next) => {
 
   // Handle CORS preflight options
   if (req.method === 'OPTIONS') {
-    return res.status(204).end();
+    return res.status(!origin || isAllowedOrigin ? 204 : 403).end();
   }
 
   next();

@@ -9,6 +9,13 @@ const dotenv = require('dotenv');
 // Load .env if present
 dotenv.config();
 
+function parseBooleanEnv(value, defaultValue) {
+  if (value === undefined || value === null || String(value).trim() === '') {
+    return defaultValue;
+  }
+  return String(value).trim().toLowerCase() === 'true';
+}
+
 const ROOT_DIR = path.resolve(__dirname, '..', '..');
 const BACKEND_DIR = path.resolve(__dirname, '..');
 const FRONTEND_DIR = path.resolve(ROOT_DIR, 'frontend');
@@ -19,12 +26,43 @@ const config = {
   port: parseInt(process.env.PORT, 10) || 3000,
   host: process.env.HOST || '0.0.0.0',
 
-  // JWT Configuration
+  // JWT & Auth Cookie Configuration
   jwt: {
     secret: process.env.JWT_SECRET || 'techmart_default_development_secret_change_in_production_2026',
     expiresIn: process.env.JWT_EXPIRES_IN || '24h',
     cookieName: process.env.COOKIE_NAME || 'techmart_token',
+    get cookieSecure() {
+      return parseBooleanEnv(process.env.COOKIE_SECURE, process.env.NODE_ENV === 'production');
+    },
+    get cookieSameSite() {
+      const raw = (process.env.COOKIE_SAMESITE || 'lax').trim().toLowerCase();
+      return ['lax', 'strict', 'none'].includes(raw) ? raw : 'lax';
+    },
     cookieMaxAgeMs: 24 * 60 * 60 * 1000 // 24 hours
+  },
+
+  // Trusted CORS Origins (no wildcard '*' with credentials)
+  cors: {
+    get allowedOrigins() {
+      const defaults = [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'https://tech-mart-indol.vercel.app',
+        'https://techmart-store.vercel.app',
+        'https://techmart-shop.vercel.app',
+        'https://my-techmart.vercel.app',
+        'https://techmart-backend-wt56.onrender.com'
+      ];
+      const extra = [
+        process.env.CLIENT_URL,
+        ...(process.env.CORS_ORIGINS || '').split(',')
+      ]
+        .map((o) => (o || '').trim().replace(/\/+$/, ''))
+        .filter(Boolean);
+      return Array.from(new Set([...defaults, ...extra]));
+    }
   },
 
   // Database Configuration (MongoDB Atlas)

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://techmart-backend-wt56.onrender.com/api/$1"
+    },
+    {
+      "source": "/uploads/(.*)",
+      "destination": "https://techmart-backend-wt56.onrender.com/uploads/$1"
+    },
+    {
+      "source": "/((?!api/|uploads/|assets/|favicon\\.png).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

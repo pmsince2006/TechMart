@@ -164,6 +164,21 @@ function sanitizeUser(user) {
   return safeUser;
 }
 
+function getAuthCookieOptions(includeMaxAge = false) {
+  const sameSite = config.jwt.cookieSameSite;
+  const secure = sameSite === 'none' ? true : config.jwt.cookieSecure;
+  const cookieOptions = {
+    httpOnly: true,
+    secure,
+    sameSite,
+    path: '/'
+  };
+  if (includeMaxAge) {
+    cookieOptions.maxAge = config.jwt.cookieMaxAgeMs;
+  }
+  return cookieOptions;
+}
+
 /**
  * Attaches the authentication token as an HttpOnly cookie to the response.
  * Sets both 'techmart_token' and legacy 'techmart_session' for 100% backward compatibility.
@@ -171,13 +186,7 @@ function sanitizeUser(user) {
  * @param {string} token 
  */
 function setAuthCookies(res, token) {
-  const cookieOptions = {
-    httpOnly: true,
-    secure: config.isProduction,
-    sameSite: 'lax',
-    maxAge: config.jwt.cookieMaxAgeMs,
-    path: '/'
-  };
+  const cookieOptions = getAuthCookieOptions(true);
 
   res.cookie(config.jwt.cookieName, token, cookieOptions);
   res.cookie('techmart_session', token, cookieOptions);
@@ -188,12 +197,7 @@ function setAuthCookies(res, token) {
  * @param {object} res Express response
  */
 function clearAuthCookies(res) {
-  const cookieOptions = {
-    httpOnly: true,
-    secure: config.isProduction,
-    sameSite: 'lax',
-    path: '/'
-  };
+  const cookieOptions = getAuthCookieOptions(false);
 
   res.clearCookie(config.jwt.cookieName, cookieOptions);
   res.clearCookie('techmart_session', cookieOptions);

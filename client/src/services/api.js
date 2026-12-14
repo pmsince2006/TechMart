@@ -13,6 +13,19 @@
  * - Authentication state is held securely in HttpOnly cookies managed by the browser.
  */
 
+const API_BASE_URL = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+function resolveUrl(endpoint) {
+  if (!endpoint) return API_BASE_URL || '/';
+  if (/^https?:\/\//i.test(endpoint)) return endpoint;
+  const normalizedEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  if (!API_BASE_URL) return normalizedEndpoint;
+  if (API_BASE_URL.endsWith('/api') && normalizedEndpoint.startsWith('/api/')) {
+    return `${API_BASE_URL}${normalizedEndpoint.slice(4)}`;
+  }
+  return `${API_BASE_URL}${normalizedEndpoint}`;
+}
+
 class ApiError extends Error {
   constructor(message, status, data = null) {
     super(message);
@@ -64,7 +77,7 @@ async function request(endpoint, options = {}) {
 
   let response;
   try {
-    response = await fetch(endpoint, config);
+    response = await fetch(resolveUrl(endpoint), config);
   } catch (networkError) {
     // Network failures, offline state, or proxy disconnection
     throw new ApiError(
